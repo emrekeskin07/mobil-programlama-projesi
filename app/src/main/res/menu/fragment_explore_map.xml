@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hafta 6: Menu XML. ifRoom: toolbar'da yer varsa göster, yoksa üç nokta menüsüne koy. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/menu_saved"
+        android:icon="@android:drawable/btn_star_big_on"
+        android:title="@string/menu_saved"
+        app:showAsAction="ifRoom|withText" />
+
+    <item
+        android:id="@+id/menu_logout"
+        android:title="@string/menu_logout"
+        app:showAsAction="never" />
+</menu>

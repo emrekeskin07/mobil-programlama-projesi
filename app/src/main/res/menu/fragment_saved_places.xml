@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hafta 6: Favorilerim / Eklediklerim arasında geçiş (CriminalIntent'teki SHOW SUBTITLE gibi) -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <item
+        android:id="@+id/menu_toggle_list"
+        android:title="@string/menu_show_my_places"
+        app:showAsAction="ifRoom|withText" />
+</menu>

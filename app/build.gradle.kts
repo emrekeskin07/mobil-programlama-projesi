@@ -1,0 +1,60 @@
+import java.util.Properties
+
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// Google Maps API anahtarını local.properties dosyasından okuyoruz.
+// Böylece anahtar kodun içine yazılmıyor ve zip/GitHub ile paylaşılmıyor.
+val localProperties = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+android {
+    namespace = "com.ege.sehirrehberi"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.ege.sehirrehberi"
+        // Hafta 7 - Lesson 4: minSdk, targetSdk ve compileSdk
+        minSdk = 24
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
+
+        // AndroidManifest.xml içindeki ${MAPS_API_KEY} buradan dolduruluyor
+        manifestPlaceholders["MAPS_API_KEY"] = localProperties.getProperty("MAPS_API_KEY", "")
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+// Hafta 4: Adding dependencies. Derste kullanılan kütüphaneler + harita için Google Play Services
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")          // AppCompatActivity, AlertDialog, Toolbar
+    implementation("androidx.fragment:fragment-ktx:1.8.5")        // Fragment, DialogFragment, FragmentManager
+    implementation("androidx.recyclerview:recyclerview:1.3.2")    // RecyclerView, Adapter, ViewHolder
+    implementation("androidx.constraintlayout:constraintlayout:2.2.0")
+
+    // Proje şartı: Google Maps SDK ve GPS (slaytlarda yok, proje dokümanı zorunlu tutuyor)
+    implementation("com.google.android.gms:play-services-maps:19.0.0")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+}

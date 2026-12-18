@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Hafta 1: String resources. Ekranda görünen bütün yazılar burada, kodun içinde değil. -->
+<resources>
+    <string name="app_name">Şehir Rehberi</string>
+
+    <!-- Ekran başlıkları -->
+    <string name="title_auth">Giriş</string>
+    <string name="title_detail">Mekan Detayı</string>
+    <string name="title_add_place">Yeni Mekan</string>
+    <string name="title_edit_place">Mekanı Düzenle</string>
+    <string name="title_saved">Kaydedilenler ve Profil</string>
+
+    <!-- 1. Giriş / Kayıt -->
+    <string name="auth_welcome">Şehir Rehberine hoş geldin</string>
+    <string name="username_hint">Kullanıcı adı</string>
+    <string name="password_hint">Şifre</string>
+    <string name="login_button">Giriş Yap</string>
+    <string name="register_button">Kayıt Ol</string>
+    <string name="auth_empty_fields">Kullanıcı adı ve şifre boş bırakılamaz</string>
+    <string name="auth_wrong_credentials">Kullanıcı adı veya şifre hatalı</string>
+    <string name="auth_username_taken">Bu kullanıcı adı alınmış</string>
+    <string name="auth_password_short">Şifre en az 4 karakter olmalı</string>
+    <string name="auth_register_success">Kayıt başarılı, hoş geldin!</string>
+
+    <!-- 2. Keşfet (harita) -->
+    <string name="search_hint">Mekan ara</string>
+    <string name="filter_all">Tümü</string>
+    <string name="filter_kafe">Kafe</string>
+    <string name="filter_calisma">Çalışma Alanı</string>
+    <string name="filter_konser">Konser</string>
+    <string name="filter_sergi">Sergi</string>
+    <string name="add_place_description">Yeni mekan ekle</string>
+    <string name="hello_user">Merhaba, %1$s</string>
+    <string name="card_info_format">%1$s · %2$s</string>
+    <string name="rating_count_format">(%1$d yorum)</string>
+    <string name="location_permission_denied">Konum izni verilmedi, harita İzmir merkezinde açıldı</string>
+    <string name="menu_saved">Kaydedilenler</string>
+    <string name="menu_logout">Çıkış Yap</string>
+
+    <!-- 3. Mekan detay -->
+    <string name="place_photo_description">Mekan fotoğrafı</string>
+    <string name="rating_summary_format">%1$.1f (%2$d yorum)</string>
+    <string name="address_format">Adres: %1$s</string>
+    <string name="hours_format">Çalışma saatleri: %1$s</string>
+    <string name="hours_unknown">Çalışma saatleri belirtilmemiş</string>
+    <string name="event_date_format">Etkinlik tarihi: %1$s</string>
+    <string name="directions_button">Yol Tarifi Al</string>
+    <string name="share_button">Paylaş</string>
+    <string name="write_review_button">Yorum Yaz</string>
+    <string name="reviews_title">Yorumlar</string>
+    <string name="no_reviews">Henüz yorum yok. İlk yorumu sen yaz!</string>
+    <string name="share_chooser_title">Mekanı paylaş</string>
+    <string name="share_text_format">%1$s (%2$s)\n%3$s\nHaritada gör: %4$s</string>
+    <string name="no_app_found">Bu işlemi yapabilecek bir uygulama bulunamadı</string>
+    <string name="menu_add_favorite">Favorilere ekle</string>
+    <string name="menu_remove_favorite">Favoriden çıkar</string>
+    <string name="menu_edit">Düzenle</string>
+    <string name="added_to_favorites">Favorilere eklendi</string>
+    <string name="removed_from_favorites">Favorilerden çıkarıldı</string>
+    <string name="review_dialog_title">Puan ver ve yorum yaz</string>
+    <string name="review_hint">Yorumun (isteğe bağlı)</string>
+    <string name="review_rating_required">Lütfen en az 1 yıldız ver</string>
+    <string name="review_added">Yorumun eklendi</string>
+
+    <!-- 4. Mekan ekleme / düzenleme -->
+    <string name="map_hint">Haritaya dokunarak konum seç</string>
+    <string name="location_not_selected">Konum seçilmedi</string>
+    <string name="location_selected_format">Seçilen konum: %1$.5f, %2$.5f</string>
+    <string name="use_my_location">Mevcut Konumumu Kullan</string>
+    <string name="location_not_found">Konum alınamadı. Konum (GPS) açık mı?</string>
+    <string name="place_name_hint">Mekan adı</string>
+    <string name="category_label">Kategori</string>
+    <string name="address_hint">Adres</string>
+    <string name="hours_hint">Çalışma saatleri (örn. 09:00 - 22:00)</string>
+    <string name="description_hint">Açıklama</string>
+    <string name="pick_photo">Fotoğraf Seç</string>
+    <string name="photo_copy_failed">Fotoğraf yüklenemedi</string>
+    <string name="event_date_button">Etkinlik Tarihi Seç</string>
+    <string name="save_place">Kaydet</string>
+    <string name="error_name_required">Mekan adı zorunlu</string>
+    <string name="error_location_required">Lütfen haritadan bir konum seç</string>
+    <string name="error_event_date_required">Konser ve sergi için tarih seçmelisin</string>
+    <string name="place_added">Mekan eklendi</string>
+    <string name="place_updated">Mekan güncellendi</string>
+    <string name="date_picker_title">Etkinlik tarihi</string>
+
+    <!-- 5. Kaydedilenler ve Profil -->
+    <string name="profile_summary_format">%1$s · %2$d favori · %3$d eklenen mekan</string>
+    <string name="subtitle_favorites">Favorilerim</string>
+    <string name="subtitle_my_places">Eklediğim mekanlar</string>
+    <string name="menu_show_my_places">Eklediklerim</string>
+    <string name="menu_show_favorites">Favorilerim</string>
+    <string name="empty_favorites">Henüz favori mekanın yok</string>
+    <string name="empty_my_places">Henüz mekan eklemedin</string>
+    <string name="edit">Düzenle</string>
+    <string name="delete">Sil</string>
+    <string name="delete_title">Mekanı sil</string>
+    <string name="delete_message">\"%1$s\" silinsin mi? Bu işlem geri alınamaz.</string>
+    <string name="place_deleted">Mekan silindi</string>
+</resources>
