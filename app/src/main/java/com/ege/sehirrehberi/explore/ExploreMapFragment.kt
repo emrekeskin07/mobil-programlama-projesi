@@ -1,32 +1,31 @@
 package com.ege.sehirrehberi.explore
 
 import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Intent
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
-import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageButton
-import android.widget.RadioGroup
+import android.widget.ImageView
 import android.widget.RatingBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.ege.sehirrehberi.R
 import com.ege.sehirrehberi.addplace.AddPlaceActivity
-import com.ege.sehirrehberi.auth.AuthActivity
 import com.ege.sehirrehberi.data.PlaceLab
-import com.ege.sehirrehberi.data.Session
 import com.ege.sehirrehberi.detail.PlaceDetailActivity
 import com.ege.sehirrehberi.model.Category
-import com.ege.sehirrehberi.saved.SavedPlacesActivity
 import com.ege.sehirrehberi.util.LocationHelper
-import com.ege.sehirrehberi.util.setToolbarSubtitle
+import com.ege.sehirrehberi.util.PhotoUtils
+import com.ege.sehirrehberi.util.openDirections
 import com.ege.sehirrehberi.util.toast
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
@@ -35,26 +34,47 @@ import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MarkerOptions
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.floatingactionbutton.FloatingActionButton
 import java.util.UUID
 
 /**
- * Keşfet ekranı: GPS konumu, mekan pinleri, arama, kategori filtresi ve alttaki bilgi kartı.
+ * Keşfet ekranı: GPS konumu, mekan pinleri, arama, kategori çipleri, filtre paneli ve alttaki kayar kart.
  *
  * OnMapReadyCallback bir interface (Hafta 7 - Lesson 3). Harita hazır olunca onMapReady çağrılır.
  */
 class ExploreMapFragment : Fragment(), OnMapReadyCallback {
 
+    // ---- Üst kısım ----
+    private lateinit var topBar: View
     private lateinit var searchField: EditText
-    private lateinit var categoryGroup: RadioGroup
-    private lateinit var placeCard: View
+    private lateinit var filterButton: ImageButton
+    private lateinit var categoryGroup: ChipGroup
+
+    // ---- Sağ alttaki butonlar ----
+    private lateinit var fabColumn: View
+    private lateinit var myLocationButton: FloatingActionButton
+    private lateinit var addPlaceButton: FloatingActionButton
+
+    // ---- Alttaki kayar kart (BottomSheet) ----
+    private lateinit var placeSheet: View
+    private lateinit var sheetBehavior: BottomSheetBehavior<View>
     private lateinit var cardName: TextView
-    private lateinit var cardInfo: TextView
+    private lateinit var cardRatingValue: TextView
     private lateinit var cardRating: RatingBar
     private lateinit var cardRatingCount: TextView
-    private lateinit var addPlaceButton: ImageButton
+    private lateinit var cardInfo: TextView
+    private lateinit var cardOpenStatus: TextView
+    private lateinit var cardPhoto: ImageView
+    private lateinit var cardDescription: TextView
+    private lateinit var cardAddress: TextView
+    private lateinit var cardHours: TextView
 
-    private var map: GoogleMap? = null       // harita henüz hazır değilse null
-    private var selectedPlaceId: UUID? = null // alttaki kartta gösterilen mekan
+    private var map: GoogleMap? = null           // harita henüz hazır değilse null
+    private var selectedPlaceId: UUID? = null    // alttaki kartta gösterilen mekan
+    private var filter = PlaceFilter()           // filtre panelinde seçilenler
     private var savedCameraTarget: LatLng? = null
     private var savedCameraZoom: Float = LocationHelper.DEFAULT_ZOOM
 
@@ -73,12 +93,10 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Hafta 6: Bu fragment toolbar'a menü ekliyor
-        setHasOptionsMenu(true)
-
         // Hafta 2: Ekran döndüyse kaydettiğimiz bilgileri geri al
         if (savedInstanceState != null) {
             selectedPlaceId = savedInstanceState.getString(KEY_SELECTED_PLACE)?.let { UUID.fromString(it) }
+            filter = FilterSheetFragment.filterFromBundle(savedInstanceState)
             if (savedInstanceState.containsKey(KEY_CAMERA_LAT)) {
                 savedCameraTarget = LatLng(
                     savedInstanceState.getDouble(KEY_CAMERA_LAT),
@@ -96,14 +114,24 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     ): View {
         val view = inflater.inflate(R.layout.fragment_explore_map, container, false)
 
+        topBar = view.findViewById(R.id.top_bar)
         searchField = view.findViewById(R.id.search_field)
+        filterButton = view.findViewById(R.id.filter_button)
         categoryGroup = view.findViewById(R.id.category_group)
-        placeCard = view.findViewById(R.id.place_card)
+        fabColumn = view.findViewById(R.id.fab_column)
+        myLocationButton = view.findViewById(R.id.my_location_button)
+        addPlaceButton = view.findViewById(R.id.add_place_button)
+        placeSheet = view.findViewById(R.id.place_sheet)
         cardName = view.findViewById(R.id.card_name)
-        cardInfo = view.findViewById(R.id.card_info)
+        cardRatingValue = view.findViewById(R.id.card_rating_value)
         cardRating = view.findViewById(R.id.card_rating)
         cardRatingCount = view.findViewById(R.id.card_rating_count)
-        addPlaceButton = view.findViewById(R.id.add_place_button)
+        cardInfo = view.findViewById(R.id.card_info)
+        cardOpenStatus = view.findViewById(R.id.card_open_status)
+        cardPhoto = view.findViewById(R.id.card_photo)
+        cardDescription = view.findViewById(R.id.card_description)
+        cardAddress = view.findViewById(R.id.card_address)
+        cardHours = view.findViewById(R.id.card_hours)
 
         // Arama: her harf yazıldığında pinleri yeniden çiz.
         // Hafta 4: TextWatcher (CriminalIntent'te başlık alanı için kullanılmıştı)
@@ -115,18 +143,27 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        // Kategori filtresi değişince pinleri yeniden çiz
-        categoryGroup.setOnCheckedChangeListener { _, _ -> refreshMarkers() }
+        // Kategori çipi değişince pinleri yeniden çiz
+        categoryGroup.setOnCheckedStateChangeListener { _, _ -> refreshMarkers() }
+
+        filterButton.setOnClickListener { showFilterSheet() }
+        updateFilterButton()
 
         // + butonu: yeni mekan ekleme ekranı (Hafta 3: explicit intent)
         addPlaceButton.setOnClickListener {
             startActivity(AddPlaceActivity.newIntent(requireContext(), null))
         }
 
-        // Alttaki karta basınca detay ekranı açılır
-        placeCard.setOnClickListener {
-            selectedPlaceId?.let { startActivity(PlaceDetailActivity.newIntent(requireContext(), it)) }
+        // Konumum butonu: izin varsa konuma git, yoksa izin iste
+        myLocationButton.setOnClickListener {
+            if (LocationHelper.hasPermission(requireContext())) {
+                enableMyLocation(moveCamera = true)
+            } else {
+                locationPermissionLauncher.launch(LocationHelper.PERMISSIONS)
+            }
         }
+
+        setUpPlaceSheet(view)
 
         // Harita da bir fragment. Bu fragment'ın içine "child fragment" olarak ekliyoruz.
         // Hafta 4'teki FragmentManager mantığının aynısı: önce var mı bak, yoksa ekle.
@@ -141,18 +178,72 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         return view
     }
 
+    /**
+     * Alttaki kart: BottomSheetBehavior ile alttan çıkan, yukarı çekilince büyüyen,
+     * aşağı çekilince kapanan kart. Kart hareket ettikçe sağdaki butonları da onunla birlikte kaydırıyoruz.
+     */
+    private fun setUpPlaceSheet(view: View) {
+        sheetBehavior = BottomSheetBehavior.from(placeSheet)
+        sheetBehavior.isHideable = true
+        sheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN
+
+        sheetBehavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
+            override fun onStateChanged(bottomSheet: View, newState: Int) {
+                // Kullanıcı kartı aşağı çekip kapattıysa seçimi de kaldır
+                if (newState == BottomSheetBehavior.STATE_HIDDEN) selectedPlaceId = null
+                updateOverlayPositions()
+            }
+
+            override fun onSlide(bottomSheet: View, slideOffset: Float) {
+                updateOverlayPositions()
+            }
+        })
+
+        // Karta ya da "Detaylar" butonuna basınca detay ekranı açılır
+        val openDetail = View.OnClickListener {
+            selectedPlaceId?.let { startActivity(PlaceDetailActivity.newIntent(requireContext(), it)) }
+        }
+        view.findViewById<View>(R.id.sheet_summary).setOnClickListener(openDetail)
+        view.findViewById<MaterialButton>(R.id.card_details_button).setOnClickListener(openDetail)
+
+        // "Yol Tarifi Al": Google Maps'i açar (örtülü intent, bkz. MapsIntents.kt)
+        view.findViewById<MaterialButton>(R.id.card_directions_button).setOnClickListener {
+            val place = selectedPlaceId?.let { PlaceLab.get(requireContext()).getPlace(it) }
+            place?.let { openDirections(it) }
+        }
+
+        // Görünüm yerleşince butonların ve haritanın kenar boşluklarını ayarla
+        view.post { if (isAdded) updateOverlayPositions() }
+    }
+
+    /**
+     * Kart ne kadar açıksa sağ alttaki butonları o kadar yukarı kaydırır.
+     * Haritaya da kenar boşluğu (padding) veriyoruz ki Google logosu ve pinler kartın altında kalmasın.
+     */
+    private fun updateOverlayPositions() {
+        val parentHeight = (placeSheet.parent as View).height
+        val visibleSheetHeight = (parentHeight - placeSheet.top).coerceIn(0, parentHeight)
+        fabColumn.translationY = -visibleSheetHeight.toFloat()
+        map?.setPadding(0, topBar.height, 0, visibleSheetHeight)
+    }
+
     /** Harita kullanıma hazır olduğunda çağrılır. */
     override fun onMapReady(googleMap: GoogleMap) {
         if (!isAdded) return    // harita hazır olana kadar kullanıcı ekrandan çıkmış olabilir
         map = googleMap
-        googleMap.uiSettings.isZoomControlsEnabled = true
+        // Kendi "konumum" butonumuz var, haritanın kendi butonlarını kapatıyoruz
+        googleMap.uiSettings.isMyLocationButtonEnabled = false
+        googleMap.uiSettings.isMapToolbarEnabled = false
+        updateOverlayPositions()
 
-        // Pine basınca alttaki kartı göster. false döndürmek, haritanın kendi davranışı da
-        // çalışsın demek (kamera pine kayar ve pinin üstünde isim balonu çıkar).
+        // Pine basınca alttaki kartı göster ve kamerayı pine kaydır
         googleMap.setOnMarkerClickListener { marker ->
             val placeId = marker.tag as? UUID
-            if (placeId != null) showPlaceCard(placeId)
-            false
+            if (placeId != null) {
+                showPlaceCard(placeId)
+                googleMap.animateCamera(CameraUpdateFactory.newLatLng(marker.position))
+            }
+            true    // true: haritanın kendi isim balonunu açma, kartı biz gösteriyoruz
         }
         // Haritanın boş bir yerine basınca kartı gizle
         googleMap.setOnMapClickListener { hidePlaceCard() }
@@ -175,10 +266,11 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
                 locationPermissionLauncher.launch(LocationHelper.PERMISSIONS)
             }
         }
+        selectedPlaceId?.let { showPlaceCard(it) }
     }
 
     /**
-     * Haritada kullanıcının konumunu (mavi nokta) açar.
+     * Haritada kullanıcının konumunu (mavi nokta) açar ve konumu bulur.
      * moveCamera true ise kamerayı GPS konumuna götürür.
      */
     @SuppressLint("MissingPermission") // hasPermission ile kontrol ediliyor
@@ -187,40 +279,60 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         if (!LocationHelper.hasPermission(requireContext())) return
 
         googleMap.isMyLocationEnabled = true
-        if (moveCamera) {
-            LocationHelper.getCurrentLocation(requireContext()) { latLng ->
-                // Konum gelene kadar kullanıcı ekrandan çıkmış olabilir, kontrol et
-                if (!isAdded || latLng == null) return@getCurrentLocation
+        LocationHelper.getCurrentLocation(requireContext()) { latLng ->
+            // Konum gelene kadar kullanıcı ekrandan çıkmış olabilir, kontrol et
+            if (!isAdded || latLng == null) return@getCurrentLocation
+            if (moveCamera) {
                 map?.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, LocationHelper.DEFAULT_ZOOM))
             }
+            // Konum artık biliniyor: mesafe filtresi ve karttaki "350 m" yazısı güncellensin
+            refreshMarkers()
+            selectedPlaceId?.let { showPlaceCard(it) }
         }
+    }
+
+    // Firestore'dan yeni veri gelince (bu telefonda ya da başka bir telefonda mekan/yorum eklenince)
+    // pinleri ve kartı yenile. Ekran görünürken dinliyoruz, ekrandan çıkınca dinlemeyi bırakıyoruz.
+    private val dataListener = PlaceLab.Listener {
+        refreshMarkers()
+        selectedPlaceId?.let { showPlaceCard(it) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        PlaceLab.get(requireContext()).addListener(dataListener)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        PlaceLab.get(requireContext()).removeListener(dataListener)
     }
 
     override fun onResume() {
         super.onResume()
-        // Hafta 5: Reloading the list. Başka ekranda mekan eklenmiş, silinmiş ya da yorum yazılmış olabilir.
+        // Hafta 5: Reloading. Başka ekranda mekan eklenmiş, silinmiş ya da yorum yazılmış olabilir.
         refreshMarkers()
         selectedPlaceId?.let { showPlaceCard(it) }
-        Session.currentUser?.let { setToolbarSubtitle(getString(R.string.hello_user, it.username)) }
     }
 
-    /** Seçili kategori ve arama metnine göre pinleri baştan çizer. */
+    /** Seçili kategori, arama metni ve filtrelere göre pinleri baştan çizer. */
     private fun refreshMarkers() {
         val googleMap = map ?: return   // harita hazır değilse bir şey yapma
         googleMap.clear()
 
-        val places = PlaceLab.get(requireContext()).getPlaces(selectedCategory(), searchField.text.toString())
+        val placeLab = PlaceLab.get(requireContext())
+        val places = placeLab.getPlaces(selectedCategory(), searchField.text.toString())
+            .filter { filter.matches(it, placeLab.getRatingSummary(it.id).first) }
 
         // Kartta gösterilen mekan filtreye takıldıysa kartı da gizle
-        if (places.none { it.id == selectedPlaceId }) hidePlaceCard()
+        if (selectedPlaceId != null && places.none { it.id == selectedPlaceId }) hidePlaceCard()
 
         for (place in places) {
             val marker = googleMap.addMarker(
                 MarkerOptions()
                     .position(LatLng(place.latitude, place.longitude))
                     .title(place.name)
-                    .snippet(place.category.label)
-                    // Her kategoriye farklı renkte pin. Özel ikon için BitmapDescriptorFactory.fromResource(R.drawable.xxx)
+                    // Her kategoriye farklı renkte pin
                     .icon(BitmapDescriptorFactory.defaultMarker(place.category.markerHue))
             )
             // Pine mekanın id'sini iliştiriyoruz, tıklanınca hangi mekan olduğunu buradan anlıyoruz
@@ -228,8 +340,8 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    /** RadioGroup'ta seçili butona göre kategori. "Tümü" seçiliyse null. */
-    private fun selectedCategory(): Category? = when (categoryGroup.checkedRadioButtonId) {
+    /** Seçili çipe göre kategori. "Tümü" seçiliyse null. */
+    private fun selectedCategory(): Category? = when (categoryGroup.checkedChipId) {
         R.id.filter_kafe -> Category.KAFE
         R.id.filter_calisma -> Category.CALISMA_ALANI
         R.id.filter_konser -> Category.KONSER
@@ -237,55 +349,96 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         else -> null
     }
 
+    /** Alttaki kartı seçilen mekanın bilgileriyle doldurur ve açar. */
     private fun showPlaceCard(placeId: UUID) {
         val placeLab = PlaceLab.get(requireContext())
         val place = placeLab.getPlace(placeId)
         if (place == null) {        // mekan silinmiş olabilir
-            hidePlaceCard()
+            if (placeLab.isLoaded) hidePlaceCard()
             return
         }
         val (average, count) = placeLab.getRatingSummary(placeId)
 
         selectedPlaceId = placeId
         cardName.text = place.name
-        cardInfo.text = getString(R.string.card_info_format, place.category.label, place.address)
+        cardRatingValue.text = getString(R.string.rating_value_format, average)
         cardRating.rating = average
         cardRatingCount.text = getString(R.string.rating_count_format, count)
-        placeCard.visibility = View.VISIBLE
+
+        // "Kafe · 350 m" (konum bilinmiyorsa "Kafe · adres")
+        val distance = LocationHelper.formatDistance(requireContext(), place)
+        cardInfo.text = getString(R.string.card_info_format, place.category.label, distance ?: place.address)
+
+        // Açık / kapalı (saat biçimi tanınmazsa gizli)
+        when (place.isOpenNow()) {
+            true -> showOpenStatus(R.string.open_now, R.color.primary)
+            false -> showOpenStatus(R.string.closed_now, R.color.error)
+            null -> cardOpenStatus.visibility = View.GONE
+        }
+
+        PhotoUtils.showPhoto(cardPhoto, place.photo, place.category)
+        cardDescription.text = place.description
+        cardAddress.text = place.address
+        cardHours.text = place.openingHours.ifBlank { getString(R.string.hours_unknown) }
+
+        if (sheetBehavior.state == BottomSheetBehavior.STATE_HIDDEN) {
+            sheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
+        }
+    }
+
+    private fun showOpenStatus(textRes: Int, colorRes: Int) {
+        cardOpenStatus.setText(textRes)
+        cardOpenStatus.setTextColor(ContextCompat.getColor(requireContext(), colorRes))
+        cardOpenStatus.visibility = View.VISIBLE
     }
 
     private fun hidePlaceCard() {
         selectedPlaceId = null
-        placeCard.visibility = View.GONE
+        sheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN
     }
 
-    // ===================== MENÜ (Hafta 6: Toolbar ve menüler) =====================
+    // ===================== FİLTRE PANELİ (BottomSheetDialogFragment) =====================
 
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-        inflater.inflate(R.menu.fragment_explore_map, menu)
+    @Suppress("DEPRECATION")
+    private fun showFilterSheet() {
+        val sheet = FilterSheetFragment.newInstance(filter)
+        // Hafta 6: Panelin sonucu bu fragment'a göndermesi için hedef olarak kendimizi veriyoruz
+        sheet.setTargetFragment(this, REQUEST_FILTER)
+        sheet.show(parentFragmentManager, DIALOG_FILTER)
     }
 
-    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        R.id.menu_saved -> {
-            startActivity(SavedPlacesActivity.newIntent(requireContext()))
-            true
+    /** Filtre ikonu, filtre seçiliyse ana renkte görünür. */
+    private fun updateFilterButton() {
+        val colorRes = if (filter.isActive) R.color.primary else R.color.on_surface_variant
+        filterButton.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), colorRes))
+    }
+
+    /**
+     * Filtre panelinden gelen sonuç (Hafta 6: sending data to the target fragment).
+     * Not: Android Studio bu fonksiyonun üstünü çizebilir (deprecated). Derste gösterilen yapı bu, çalışıyor.
+     */
+    @Deprecated("Derste gösterilen target fragment yapısı")
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (resultCode != Activity.RESULT_OK || data == null) return
+        if (requestCode == REQUEST_FILTER) {
+            filter = FilterSheetFragment.filterFromBundle(data.extras ?: Bundle())
+            if (filter.maxDistanceKm != null && LocationHelper.lastLocation == null) {
+                toast(R.string.filter_needs_location)
+            }
+            updateFilterButton()
+            refreshMarkers()
         }
-        R.id.menu_logout -> {
-            Session.currentUser = null
-            startActivity(AuthActivity.newIntent(requireContext()))
-            true
-        }
-        else -> super.onOptionsItemSelected(item)
     }
 
     // ===================== DÖNDÜRME (Hafta 2: onSaveInstanceState) =====================
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        // Arama metni ve seçili kategori id'li view'lar olduğu için otomatik saklanır.
-        // Kart ve kamera konumunu biz saklıyoruz.
+        // Arama metni ve seçili çip id'li view'lar olduğu için otomatik saklanır.
+        // Kart, filtre ve kamera konumunu biz saklıyoruz.
         selectedPlaceId?.let { outState.putString(KEY_SELECTED_PLACE, it.toString()) }
+        outState.putAll(FilterSheetFragment.filterToBundle(filter))
         map?.cameraPosition?.let {
             outState.putDouble(KEY_CAMERA_LAT, it.target.latitude)
             outState.putDouble(KEY_CAMERA_LNG, it.target.longitude)
@@ -298,5 +451,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         private const val KEY_CAMERA_LAT = "camera_lat"
         private const val KEY_CAMERA_LNG = "camera_lng"
         private const val KEY_CAMERA_ZOOM = "camera_zoom"
+        private const val DIALOG_FILTER = "DialogFilter"
+        private const val REQUEST_FILTER = 0
     }
 }
