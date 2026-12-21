@@ -10,3 +10,6 @@ captures/
 *.aab
 *.keystore
 .DS_Store
+
+# Firebase ayar dosyası (API anahtarı içerir, GitHub'a gönderilmez)
+app/google-services.json

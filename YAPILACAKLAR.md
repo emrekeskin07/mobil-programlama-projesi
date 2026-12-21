@@ -8,6 +8,10 @@ Son güncelleme: 21 Aralık 2026 · Teslim: **28 Aralık 2026** (ders saatinde, 
 - Google Maps anahtarı `local.properties` içinde: `MAPS_API_KEY=...`
   Bu dosya `.gitignore`'da olduğu için GitHub'a gitmez. Projeyi başka bilgisayarda açan kişi anahtarı kendi `local.properties` dosyasına eklemeli, yoksa harita boş görünür.
 - Firebase ayarı `app/google-services.json` dosyasında (proje: `mobileprogramming-be4d8`).
+  Bu dosya da `.gitignore`'da; içinde API anahtarı olduğu için GitHub'a gönderilmez.
+  Projeyi yeni açan kişi dosyayı Firebase Console → Proje ayarları → Android uygulaması → `google-services.json` indir yoluyla almalı.
+- **21.12.2026 olayı:** `google-services.json` yanlışlıkla açık depoya gönderildi, sonra git geçmişinden silindi.
+  Sızan Firebase anahtarı Google Cloud Console'da yenilenmeli veya kısıtlanmalı (aşağıdaki listede).
 - Emülatör konumu İzmir'e ayarlanmalı: `adb emu geo fix 27.1428 38.4237`
 
 ## PDF gereksinim kontrolü
