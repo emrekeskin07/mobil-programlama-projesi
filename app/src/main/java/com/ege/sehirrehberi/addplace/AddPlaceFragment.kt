@@ -7,12 +7,10 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.Button
+import android.widget.AutoCompleteTextView
 import android.widget.EditText
 import android.widget.ImageView
-import android.widget.Spinner
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
@@ -28,9 +26,12 @@ import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.Marker
 import com.google.android.gms.maps.model.MarkerOptions
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.textfield.TextInputLayout
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
@@ -40,6 +41,7 @@ import java.util.UUID
  * Yeni mekan ekleme ve düzenleme ekranı.
  *
  * Konum iki yoldan seçilir: haritaya dokunmak ya da "Mevcut Konumumu Kullan".
+ * Kategori, açılır menüden (exposed dropdown: TextInputLayout + AutoCompleteTextView) seçilir.
  * Fotoğraf galeriden seçilir (Hafta 9: implicit intent + startActivityForResult,
  * CriminalIntent'te rehberden şüpheli seçmekle aynı yapı).
  */
@@ -51,24 +53,23 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
     // Ekran döndürülünce kaybolmaması gereken bilgiler (onSaveInstanceState'te saklanıyor)
     private var selectedLatLng: LatLng? = null
     private var eventDate: Long? = null
-    private var savedPhotoPath: String? = null    // mekanın kayıtlı fotoğrafı (düzenleme modunda)
-    private var pendingPhotoPath: String? = null  // yeni seçilen ama henüz kaydedilmemiş fotoğraf
+    private var selectedCategory: Category = Category.KAFE
+    private var pendingPhotoPath: String? = null  // yeni seçilen ama henüz kaydedilmemiş fotoğrafın geçici dosyası
 
     private var placeToEdit: Place? = null        // düzenleme modunda formu doldurmak için
     private var map: GoogleMap? = null
     private var selectionMarker: Marker? = null
 
-    private lateinit var locationText: TextView
-    private lateinit var useLocationButton: Button
+    private lateinit var photoPreview: ImageView
+    private lateinit var photoPlaceholder: View
+    private lateinit var categoryDropdown: AutoCompleteTextView
+    private lateinit var nameLayout: TextInputLayout
     private lateinit var nameField: EditText
-    private lateinit var categorySpinner: Spinner
     private lateinit var addressField: EditText
     private lateinit var hoursField: EditText
     private lateinit var descriptionField: EditText
-    private lateinit var eventDateButton: Button
-    private lateinit var photoView: ImageView
-    private lateinit var pickPhotoButton: Button
-    private lateinit var saveButton: Button
+    private lateinit var eventDateButton: MaterialButton
+    private lateinit var locationText: TextView
 
     private val locationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
@@ -90,18 +91,18 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
             if (savedInstanceState.containsKey(KEY_EVENT_DATE)) {
                 eventDate = savedInstanceState.getLong(KEY_EVENT_DATE)
             }
-            savedPhotoPath = savedInstanceState.getString(KEY_SAVED_PHOTO)
+            selectedCategory = Category.valueOf(savedInstanceState.getString(KEY_CATEGORY, Category.KAFE.name))
             pendingPhotoPath = savedInstanceState.getString(KEY_PENDING_PHOTO)
         } else if (argId != null) {
-            // Düzenleme modu: mekanı veritabanından yükle
+            // Düzenleme modu: mekanı PlaceLab'dan yükle
             placeId = UUID.fromString(argId)
             placeToEdit = PlaceLab.get(requireContext()).getPlace(placeId)?.also { place ->
                 selectedLatLng = LatLng(place.latitude, place.longitude)
                 eventDate = place.eventDate
-                savedPhotoPath = place.photoPath
+                selectedCategory = place.category
             }
         } else {
-            // Yeni mekan: id'yi baştan oluşturuyoruz, fotoğraf dosyasının adı bu id'den geliyor
+            // Yeni mekan: id'yi baştan oluşturuyoruz
             placeId = UUID.randomUUID()
         }
     }
@@ -114,31 +115,27 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         val view = inflater.inflate(R.layout.fragment_add_place, container, false)
         requireActivity().setTitle(if (isEditMode) R.string.title_edit_place else R.string.title_add_place)
 
-        locationText = view.findViewById(R.id.location_text)
-        useLocationButton = view.findViewById(R.id.use_location_button)
+        photoPreview = view.findViewById(R.id.photo_preview)
+        photoPlaceholder = view.findViewById(R.id.photo_placeholder)
+        categoryDropdown = view.findViewById(R.id.category_dropdown)
+        nameLayout = view.findViewById(R.id.place_name_layout)
         nameField = view.findViewById(R.id.place_name_field)
-        categorySpinner = view.findViewById(R.id.category_spinner)
         addressField = view.findViewById(R.id.address_field)
         hoursField = view.findViewById(R.id.hours_field)
         descriptionField = view.findViewById(R.id.description_field)
         eventDateButton = view.findViewById(R.id.event_date_button)
-        photoView = view.findViewById(R.id.photo_preview)
-        pickPhotoButton = view.findViewById(R.id.pick_photo_button)
-        saveButton = view.findViewById(R.id.save_button)
+        locationText = view.findViewById(R.id.location_text)
 
-        // Kategori listesi enum'dan geliyor. Yeni kategori eklenirse burası kendiliğinden güncellenir.
+        // Açılır kategori menüsü. Liste enum'dan geliyor, yeni kategori eklenirse burası kendiliğinden güncellenir.
         val categoryAdapter = ArrayAdapter(
             requireContext(),
-            android.R.layout.simple_spinner_item,
+            android.R.layout.simple_list_item_1,
             Category.values().map { it.label }
         )
-        categoryAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        categorySpinner.adapter = categoryAdapter
-        categorySpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                updateEventDateButton()
-            }
-            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        categoryDropdown.setAdapter(categoryAdapter)
+        categoryDropdown.setOnItemClickListener { _, _, position, _ ->
+            selectedCategory = Category.values()[position]
+            updateEventDateButton()
         }
 
         // Düzenleme modunda formu doldur. Ekran döndüyse doldurmuyoruz, çünkü kullanıcının
@@ -146,14 +143,14 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         if (savedInstanceState == null) {
             placeToEdit?.let { place ->
                 nameField.setText(place.name)
-                categorySpinner.setSelection(place.category.ordinal)
                 addressField.setText(place.address)
                 hoursField.setText(place.openingHours)
                 descriptionField.setText(place.description)
             }
         }
 
-        useLocationButton.setOnClickListener {
+        view.findViewById<View>(R.id.photo_box).setOnClickListener { pickPhoto() }
+        view.findViewById<MaterialButton>(R.id.use_location_button).setOnClickListener {
             if (LocationHelper.hasPermission(requireContext())) {
                 useCurrentLocation()
             } else {
@@ -161,8 +158,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
             }
         }
         eventDateButton.setOnClickListener { showDatePicker() }
-        pickPhotoButton.setOnClickListener { pickPhoto() }
-        saveButton.setOnClickListener { savePlace() }
+        view.findViewById<MaterialButton>(R.id.save_button).setOnClickListener { savePlace() }
 
         // Küçük harita, keşfet ekranındaki gibi child fragment olarak ekleniyor
         val mapFragment = childFragmentManager.findFragmentById(R.id.add_map_container) as SupportMapFragment?
@@ -175,17 +171,40 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
 
         updateLocationText()
         updateEventDateButton()
-        PhotoUtils.showPhoto(photoView, pendingPhotoPath ?: savedPhotoPath)
+        showCurrentPhoto()
 
         return view
+    }
+
+    /**
+     * AutoCompleteTextView, ekran döndürülünce yazısını geri yüklerken listeyi o yazıya göre süzüyor
+     * ve diğer kategoriler kayboluyor. Bu yüzden yazıyı kendimiz, süzme yapmadan (false) koyuyoruz.
+     */
+    override fun onViewStateRestored(savedInstanceState: Bundle?) {
+        super.onViewStateRestored(savedInstanceState)
+        categoryDropdown.setText(selectedCategory.label, false)
+    }
+
+    /** Yeni fotoğraf seçildiyse onu, seçilmediyse mekanın kayıtlı fotoğrafını gösterir. */
+    private fun showCurrentPhoto() {
+        val pending = pendingPhotoPath
+        val savedPhoto = PlaceLab.get(requireContext()).getPlace(placeId)?.photo
+        when {
+            pending != null -> PhotoUtils.showPhotoFile(photoPreview, pending)
+            savedPhoto != null -> PhotoUtils.showPhoto(photoPreview, savedPhoto, selectedCategory)
+            else -> photoPreview.setImageDrawable(null)
+        }
+        // Fotoğraf yoksa ortadaki "Fotoğraf Ekle" yazısı görünsün
+        photoPlaceholder.visibility = if (pending == null && savedPhoto == null) View.VISIBLE else View.GONE
     }
 
     override fun onMapReady(googleMap: GoogleMap) {
         if (!isAdded) return
         map = googleMap
         googleMap.uiSettings.isZoomControlsEnabled = true
+        googleMap.uiSettings.isMapToolbarEnabled = false
 
-        val start = selectedLatLng ?: LocationHelper.DEFAULT_LOCATION
+        val start = selectedLatLng ?: LocationHelper.lastLocation ?: LocationHelper.DEFAULT_LOCATION
         googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(start, 15f))
         selectedLatLng?.let { setSelectedLocation(it, moveCamera = false) }
 
@@ -196,7 +215,11 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
     private fun setSelectedLocation(latLng: LatLng, moveCamera: Boolean) {
         selectedLatLng = latLng
         selectionMarker?.remove()
-        selectionMarker = map?.addMarker(MarkerOptions().position(latLng))
+        selectionMarker = map?.addMarker(
+            MarkerOptions()
+                .position(latLng)
+                .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_RED))
+        )
         if (moveCamera) map?.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, 16f))
         updateLocationText()
     }
@@ -223,7 +246,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
 
     /** Tarih butonu sadece konser ve sergide görünür, seçilmiş tarih varsa butonun üstünde yazar. */
     private fun updateEventDateButton() {
-        eventDateButton.visibility = if (selectedCategory().isEvent) View.VISIBLE else View.GONE
+        eventDateButton.visibility = if (selectedCategory.isEvent) View.VISIBLE else View.GONE
         val date = eventDate
         eventDateButton.text = if (date == null) {
             getString(R.string.event_date_button)
@@ -231,8 +254,6 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
             getString(R.string.event_date_format, DateFormat.getDateInstance(DateFormat.LONG).format(Date(date)))
         }
     }
-
-    private fun selectedCategory(): Category = Category.values()[categorySpinner.selectedItemPosition.coerceAtLeast(0)]
 
     // ===================== TARİH (Hafta 6: DialogFragment + target fragment) =====================
 
@@ -261,6 +282,8 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
      * Hangi istekten geldiğini requestCode söyler (Hafta 3 ve 6).
      * Not: Android Studio bu fonksiyonun üstünü çizebilir (deprecated). Derste gösterilen yapı bu, çalışıyor.
      */
+    @Deprecated("Derste gösterilen startActivityForResult / target fragment yapısı")
+    @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (resultCode != Activity.RESULT_OK || data == null) return
 
@@ -272,10 +295,10 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
             REQUEST_PHOTO -> {
                 val uri = data.data ?: return
                 // Önce geçici dosyaya kopyalıyoruz. Kullanıcı "Kaydet"e basmazsa eski fotoğraf bozulmasın.
-                val tempFile = File(requireContext().filesDir, "IMG_${placeId}_tmp.jpg")
+                val tempFile = File(requireContext().cacheDir, "IMG_${placeId}_tmp.jpg")
                 if (PhotoUtils.copyToFile(requireContext(), uri, tempFile)) {
                     pendingPhotoPath = tempFile.path
-                    PhotoUtils.showPhoto(photoView, pendingPhotoPath)
+                    showCurrentPhoto()
                 } else {
                     toast(R.string.photo_copy_failed)
                 }
@@ -288,11 +311,12 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
     private fun savePlace() {
         val name = nameField.text.toString().trim()
         val latLng = selectedLatLng
-        val category = selectedCategory()
+        val category = selectedCategory
 
-        // Basit kontroller
+        // Basit kontroller. Hata, alanın altında kırmızı yazıyla görünür (TextInputLayout.error)
+        nameLayout.error = null
         if (name.isEmpty()) {
-            nameField.error = getString(R.string.error_name_required)
+            nameLayout.error = getString(R.string.error_name_required)
             return
         }
         if (latLng == null) {
@@ -305,14 +329,13 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         }
         val user = Session.currentUser ?: return
         val placeLab = PlaceLab.get(requireContext())
+        val existing = placeLab.getPlace(placeId)   // düzenleme modunda mekanın kayıtlı hali
 
-        // Yeni fotoğraf seçildiyse geçici dosyayı asıl dosyanın yerine koy
-        var photoPath = savedPhotoPath
+        // Yeni fotoğraf seçildiyse küçültüp Base64 metnine çevir, seçilmediyse eski fotoğraf kalsın
+        var photo = existing?.photo
         pendingPhotoPath?.let { tempPath ->
-            val finalFile = placeLab.getPhotoFile(placeId)
-            File(tempPath).copyTo(finalFile, overwrite = true)
+            photo = PhotoUtils.encodeToBase64(tempPath) ?: photo
             File(tempPath).delete()
-            photoPath = finalFile.path
         }
 
         val place = Place(
@@ -324,10 +347,10 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
             openingHours = hoursField.text.toString().trim(),
             latitude = latLng.latitude,
             longitude = latLng.longitude,
-            photoPath = photoPath,
+            photo = photo,
             eventDate = if (category.isEvent) eventDate else null,
             // Düzenlemede mekanın sahibi değişmesin
-            ownerId = if (isEditMode) placeLab.getPlace(placeId)?.ownerId ?: user.id else user.id
+            ownerId = existing?.ownerId ?: user.id
         )
 
         if (isEditMode) {
@@ -337,7 +360,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
             placeLab.addPlace(place)
             toast(R.string.place_added)
         }
-        // Ekranı kapat, bir önceki ekran onResume'da listeyi/haritayı yenileyecek
+        // Ekranı kapat, önceki ekran Firestore'dan gelen güncellemeyle kendini yenileyecek
         requireActivity().finish()
     }
 
@@ -351,7 +374,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
             outState.putDouble(KEY_LNG, it.longitude)
         }
         eventDate?.let { outState.putLong(KEY_EVENT_DATE, it) }
-        outState.putString(KEY_SAVED_PHOTO, savedPhotoPath)
+        outState.putString(KEY_CATEGORY, selectedCategory.name)
         outState.putString(KEY_PENDING_PHOTO, pendingPhotoPath)
     }
 
@@ -365,7 +388,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         private const val KEY_LAT = "lat"
         private const val KEY_LNG = "lng"
         private const val KEY_EVENT_DATE = "event_date"
-        private const val KEY_SAVED_PHOTO = "saved_photo"
+        private const val KEY_CATEGORY = "category"
         private const val KEY_PENDING_PHOTO = "pending_photo"
 
         /** placeId null ise yeni mekan, değilse düzenleme. */

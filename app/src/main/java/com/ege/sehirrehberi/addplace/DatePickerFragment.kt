@@ -6,9 +6,9 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.widget.DatePicker
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import com.ege.sehirrehberi.R
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.Calendar
 import java.util.GregorianCalendar
 
@@ -34,7 +34,8 @@ class DatePickerFragment : DialogFragment() {
             null
         )
 
-        return AlertDialog.Builder(requireContext())
+        // MaterialAlertDialogBuilder: AlertDialog.Builder'ın Material tasarımlı hali, kullanımı aynı
+        return MaterialAlertDialogBuilder(requireContext())
             .setView(view)
             .setTitle(R.string.date_picker_title)
             .setPositiveButton(android.R.string.ok) { _, _ ->
