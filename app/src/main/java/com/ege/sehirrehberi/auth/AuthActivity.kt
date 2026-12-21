@@ -9,6 +9,7 @@ import com.ege.sehirrehberi.SingleFragmentActivity
 class AuthActivity : SingleFragmentActivity() {
 
     override val requiresLogin: Boolean = false
+    override val showToolbar: Boolean = false   // giriş ekranında üst çubuk yok, logo var
 
     override fun createFragment(): Fragment = AuthFragment()
 
