@@ -1,0 +1,80 @@
+# Let's Meet: Durum ve Yapılacaklar
+
+Son güncelleme: 21 Aralık 2026 · Teslim: **28 Aralık 2026** (ders saatinde, bilgisayar başında kontrol)
+
+## Çalıştırma notları
+
+- Demo hesap: `demo / 123456` (diğer hazır kullanıcılar: `ayse`, `can`, şifre aynı)
+- Google Maps anahtarı `local.properties` içinde: `MAPS_API_KEY=...`
+  Bu dosya `.gitignore`'da olduğu için GitHub'a gitmez. Projeyi başka bilgisayarda açan kişi anahtarı kendi `local.properties` dosyasına eklemeli, yoksa harita boş görünür.
+- Firebase ayarı `app/google-services.json` dosyasında (proje: `mobileprogramming-be4d8`).
+- Emülatör konumu İzmir'e ayarlanmalı: `adb emu geo fix 27.1428 38.4237`
+
+## PDF gereksinim kontrolü
+
+| Gereksinim | Durum |
+|---|---|
+| Giriş / Kayıt (kullanıcı adı + şifre) | ✅ |
+| Harita, GPS konumunu merkez alıyor | ✅ |
+| Kategoriye göre farklı pinler | ⚠️ Renkle ayrılıyor, ikonla değil (PDF "farklı pin ikonları" diyor) |
+| Üstte kategori çipleri + arama, altta özet kart | ✅ |
+| Detay: ortalama puan, saatler, adres, yorumlar | ✅ |
+| Detay: "Mekan fotoğrafları" | ⚠️ Her mekânda tek fotoğraf var |
+| "Yol Tarifi Al" ile Google Maps uygulamasını açma | ✅ |
+| Yorum ve 1–5 yıldız ekleme | ✅ |
+| Ekleme: + butonu, haritadan nokta veya "Mevcut Konumumu Kullan" | ✅ |
+| Ekleme: fotoğraf, kategori, açıklama | ✅ (fotoğraf seçme emülatörde gerçek resimle denenmedi) |
+| Favoriler çevrimdışı görüntüleniyor | ✅ |
+| Kendi eklediği mekânları yönetme (düzenle / sil) | ✅ |
+| Basit back-end | ✅ Firebase Auth + Firestore |
+| Hazır kullanıcı, mekân ve etkinlik | ✅ 3 kullanıcı, 4 mekân, 4 etkinlik, 11 yorum |
+| Ekstra özellik | ✅ Filtre paneli (mesafe, puan, "şu an açık"), mesafe gösterimi, açık/kapalı durumu |
+| En az 5 ekran | ✅ Auth, Keşfet, Detay, Mekan Ekle, Kaydedilenler, Profil + 3 diyalog |
+| Ekran döndürme | ✅ Veri kaybolmuyor / ⚠️ harita ekranı yatayda kötü görünüyor |
+| RecyclerView | ✅ Yorumlar, Kaydedilenler, Profil |
+| Örtülü intent ile paylaşım | ✅ `ACTION_SEND` (Paylaş) + `ACTION_VIEW` (Yol tarifi) |
+| Kaynak kodda detaylı yorumlar | ✅ |
+| Rapor (özellikler, kod, ekran görüntüleri) | ❌ Yapılmadı |
+| Zip (`ogrNo1_ogrNo2_ogrNo3.zip`, EgeDers'e) | ❌ Yapılmadı |
+
+## Emülatör test sonuçları (21.12.2026)
+
+Hiçbir adımda çökme olmadı.
+
+- ✅ Kategori çipi filtresi, arama ve filtre paneli (4+ puan)
+- ✅ Pine dokununca özet kart açılıyor, "Detaylar" ile detay ekranına gidiliyor
+- ✅ Yorum ekleme: ortalama 4.5'ten 4.3'e doğru güncellendi
+- ✅ Favori ekleme / çıkarma, Kaydedilenler listesi anında güncelleniyor
+- ✅ Paylaş (seçici menü) ve Yol Tarifi Al (Google Maps uygulaması açılıyor)
+- ✅ Mekan ekleme (GPS konumu ve mini harita), Profil'de görünme, düzenleme, silme (onaylı)
+- ✅ Kategori menüsü; Konser/Sergi seçilince etkinlik tarihi seçici çıkıyor
+- ✅ Uçak modunda, uygulama kapatılıp açılınca bile favoriler görünüyor
+- ✅ Çıkış (onaylı), yanlış şifre uyarısı, "Şifreler aynı değil" uyarısı, demo ile giriş
+- ✅ Döndürme: form alanları, seçili kart ve detay ekranı korunuyor
+
+## Bulunan sorunlar
+
+1. **Harita ekranı yatayda kötü görünüyor.** Alttaki kart ekranın neredeyse tamamını kaplıyor, + butonu arama çubuğunun üstüne biniyor, konum butonu görünmüyor. *(öncelik: yüksek; hoca döndürüp bakabilir)*
+2. Pinler sadece renkle ayrılıyor. Kategori ikonu olan özel pinler yapılmalı.
+3. Detayda tek fotoğraf var. Birden fazla fotoğraf için kaydırılabilir galeri (ViewPager2) eklenebilir.
+4. Filtre panelindeki "Uygula" butonunun arka planı dolu değil, düz yazı gibi görünüyor.
+5. Aramada sonuç bulununca harita o mekâna gitmiyor.
+6. Hiç yorumu olmayan mekân "0.0" ve boş yıldızlarla görünüyor; "Henüz puan yok" yazmalı.
+7. "Cancel" ve "Dec 17" gibi yazılar emülatör İngilizce olduğu için çıkıyor. Türkçe telefonda sorun yok; istenirse sabit Türkçe metin ve tarih biçimi kullanılabilir.
+8. Profil kartlarında Düzenle/Sil satırının altında fazla boşluk var.
+
+## Test sırasında kalan veriler
+
+- Firestore'da Kordon Köşe Kahve'ye demo hesabıyla eklenmiş **"Test yorumu - emulator"** (4 yıldız) duruyor. Sunumdan önce silinmeli.
+- Test mekânı silindi, favoriler eski haline döndü.
+
+## Kalan plan
+
+| Gün | İş |
+|---|---|
+| 22 Aralık | Sorun 1 (yatay harita), 2 (ikonlu pinler), 4–6 (küçük düzeltmeler) |
+| 23 Aralık | Sorun 3 (fotoğraf galerisi), fotoğraf yüklemeyi gerçek resimle test, test yorumunu silme |
+| 24 Aralık | Firestore güvenlik kuralları (test modundan çıkış), README güncelleme (SQLite ve 1234 bilgileri eski) |
+| 25 Aralık | Rapor: özellikler, kaynak kod, ekran görüntüleri |
+| 26 Aralık | Sunum hazırlığı: ekranları 3 kişiye bölme, olası sorular ve cevaplar |
+| 27 Aralık | Prova, zip hazırlama, EgeDers'e yükleme |
