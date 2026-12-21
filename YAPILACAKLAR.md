@@ -34,7 +34,7 @@ Son güncelleme: 21 Aralık 2026 · Teslim: **28 Aralık 2026** (ders saatinde, 
 | Hazır kullanıcı, mekân ve etkinlik | ✅ 3 kullanıcı, 4 mekân, 4 etkinlik, 11 yorum |
 | Ekstra özellik | ✅ Filtre paneli (mesafe, puan, "şu an açık"), mesafe gösterimi, açık/kapalı durumu |
 | En az 5 ekran | ✅ Auth, Keşfet, Detay, Mekan Ekle, Kaydedilenler, Profil + 3 diyalog |
-| Ekran döndürme | ✅ Veri kaybolmuyor / ⚠️ harita ekranı yatayda kötü görünüyor |
+| Ekran döndürme | ✅ Veri kaybolmuyor, harita ekranı yatayda düzenlendi (22.12) |
 | RecyclerView | ✅ Yorumlar, Kaydedilenler, Profil |
 | Örtülü intent ile paylaşım | ✅ `ACTION_SEND` (Paylaş) + `ACTION_VIEW` (Yol tarifi) |
 | Kaynak kodda detaylı yorumlar | ✅ |
@@ -58,7 +58,7 @@ Hiçbir adımda çökme olmadı.
 
 ## Bulunan sorunlar
 
-1. **Harita ekranı yatayda kötü görünüyor.** Alttaki kart ekranın neredeyse tamamını kaplıyor, + butonu arama çubuğunun üstüne biniyor, konum butonu görünmüyor. *(öncelik: yüksek; hoca döndürüp bakabilir)*
+1. ~~Harita ekranı yatayda kötü görünüyor.~~ ✅ **22.12 çözüldü:** yatayda arama ve çipler sol üstte, butonlar sol altta, mekan kartı sağda kaydırılabilir yan panel. Emülatörde denendi.
 2. Pinler sadece renkle ayrılıyor. Kategori ikonu olan özel pinler yapılmalı.
 3. Detayda tek fotoğraf var. Birden fazla fotoğraf için kaydırılabilir galeri (ViewPager2) eklenebilir.
 4. Filtre panelindeki "Uygula" butonunun arka planı dolu değil, düz yazı gibi görünüyor.

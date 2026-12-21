@@ -4,9 +4,11 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +18,7 @@ import android.widget.ImageView
 import android.widget.RatingBar
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.ege.sehirrehberi.R
@@ -61,6 +64,10 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     // ---- Alttaki kayar kart (BottomSheet) ----
     private lateinit var placeSheet: View
     private lateinit var sheetBehavior: BottomSheetBehavior<View>
+
+    // Yatay ekran düzeni için (bkz. applyLandscapeLayout)
+    private var isLandscape = false
+    private var landscapePanelWidth = 0
     private lateinit var cardName: TextView
     private lateinit var cardRatingValue: TextView
     private lateinit var cardRating: RatingBar
@@ -133,6 +140,10 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         cardAddress = view.findViewById(R.id.card_address)
         cardHours = view.findViewById(R.id.card_hours)
 
+        // Yatay ekranda öğeleri yeniden yerleştir (bkz. applyLandscapeLayout)
+        isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        if (isLandscape) applyLandscapeLayout()
+
         // Arama: her harf yazıldığında pinleri yeniden çiz.
         // Hafta 4: TextWatcher (CriminalIntent'te başlık alanı için kullanılmıştı)
         searchField.addTextChangedListener(object : TextWatcher {
@@ -186,6 +197,8 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         sheetBehavior = BottomSheetBehavior.from(placeSheet)
         sheetBehavior.isHideable = true
         sheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN
+        // Yatayda yarı açık (peek) durum yok: kart ya tam açık ya kapalı
+        if (isLandscape) sheetBehavior.skipCollapsed = true
 
         sheetBehavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
             override fun onStateChanged(bottomSheet: View, newState: Int) {
@@ -217,10 +230,47 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     }
 
     /**
+     * Yatay ekranda yükseklik çok az olduğu için dikey düzen sığmıyor
+     * (alttaki kart ekranı kaplıyor, butonlar arama çubuğuna biniyor).
+     * Ayrı bir layout-land dosyası yazmak yerine aynı görünümleri kodda yeniden yerleştiriyoruz:
+     *  - Arama çubuğu + çipler: sol üst, ekranın yarısı genişliğinde
+     *  - Mekan kartı: sağ tarafta panel, tam açılınca ekranın üstüne kadar çıkabilir
+     *  - Konumum ve + butonları: sol alt (kartla çakışmasın diye)
+     */
+    private fun applyLandscapeLayout() {
+        val density = resources.displayMetrics.density
+        val screenWidthPx = (resources.configuration.screenWidthDp * density).toInt()
+        // Kart en fazla 360dp, küçük ekranlarda ekranın yarısı
+        landscapePanelWidth = minOf((360 * density).toInt(), screenWidthPx / 2)
+
+        topBar.layoutParams = (topBar.layoutParams as CoordinatorLayout.LayoutParams).apply {
+            width = screenWidthPx - landscapePanelWidth
+            gravity = Gravity.TOP or Gravity.START
+        }
+        placeSheet.layoutParams = (placeSheet.layoutParams as CoordinatorLayout.LayoutParams).apply {
+            width = landscapePanelWidth
+            gravity = Gravity.BOTTOM or Gravity.END
+        }
+        fabColumn.layoutParams = (fabColumn.layoutParams as CoordinatorLayout.LayoutParams).apply {
+            gravity = Gravity.BOTTOM or Gravity.START
+        }
+    }
+
+    /**
      * Kart ne kadar açıksa sağ alttaki butonları o kadar yukarı kaydırır.
      * Haritaya da kenar boşluğu (padding) veriyoruz ki Google logosu ve pinler kartın altında kalmasın.
      */
     private fun updateOverlayPositions() {
+        if (isLandscape) {
+            // Yatayda kart sağda, butonlar solda: butonları kaydırmaya gerek yok.
+            // Kart görünüyorsa haritanın sağına kart genişliği kadar boşluk veriyoruz.
+            // Sol boşluk: Google logosu sol alttaki butonların altında kalmasın.
+            // Kart açıkken (bir mekan seçiliyken) sağdan da kart genişliği kadar boşluk.
+            fabColumn.translationY = 0f
+            val rightPadding = if (selectedPlaceId != null) landscapePanelWidth else 0
+            map?.setPadding(fabColumn.width, topBar.height, rightPadding, 0)
+            return
+        }
         val parentHeight = (placeSheet.parent as View).height
         val visibleSheetHeight = (parentHeight - placeSheet.top).coerceIn(0, parentHeight)
         fabColumn.translationY = -visibleSheetHeight.toFloat()
@@ -381,7 +431,11 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         cardAddress.text = place.address
         cardHours.text = place.openingHours.ifBlank { getString(R.string.hours_unknown) }
 
-        if (sheetBehavior.state == BottomSheetBehavior.STATE_HIDDEN) {
+        if (isLandscape) {
+            // Yatayda kart yan panel: doğrudan tam açılır (içerik sığmazsa kaydırılır)
+            sheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
+            updateOverlayPositions()    // pin, kartın solundaki boş alanda ortalansın
+        } else if (sheetBehavior.state == BottomSheetBehavior.STATE_HIDDEN) {
             sheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
         }
     }
