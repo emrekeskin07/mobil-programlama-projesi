@@ -20,7 +20,7 @@ Son güncelleme: 21 Aralık 2026 · Teslim: **28 Aralık 2026** (ders saatinde, 
 |---|---|
 | Giriş / Kayıt (kullanıcı adı + şifre) | ✅ |
 | Harita, GPS konumunu merkez alıyor | ✅ |
-| Kategoriye göre farklı pinler | ⚠️ Renkle ayrılıyor, ikonla değil (PDF "farklı pin ikonları" diyor) |
+| Kategoriye göre farklı pinler | ✅ Her kategoriye kendi renginde ve ikonunda pin (22.12) |
 | Üstte kategori çipleri + arama, altta özet kart | ✅ |
 | Detay: ortalama puan, saatler, adres, yorumlar | ✅ |
 | Detay: "Mekan fotoğrafları" | ⚠️ Her mekânda tek fotoğraf var |
@@ -59,7 +59,7 @@ Hiçbir adımda çökme olmadı.
 ## Bulunan sorunlar
 
 1. ~~Harita ekranı yatayda kötü görünüyor.~~ ✅ **22.12 çözüldü:** yatayda arama ve çipler sol üstte, butonlar sol altta, mekan kartı sağda kaydırılabilir yan panel. Emülatörde denendi.
-2. Pinler sadece renkle ayrılıyor. Kategori ikonu olan özel pinler yapılmalı.
+2. ~~Pinler sadece renkle ayrılıyor.~~ ✅ **22.12 çözüldü:** kategori ikonlu pinler (`MarkerIcons.kt`). Emülatörde denendi.
 3. Detayda tek fotoğraf var. Birden fazla fotoğraf için kaydırılabilir galeri (ViewPager2) eklenebilir.
 4. Filtre panelindeki "Uygula" butonunun arka planı dolu değil, düz yazı gibi görünüyor.
 5. Aramada sonuç bulununca harita o mekâna gitmiyor.

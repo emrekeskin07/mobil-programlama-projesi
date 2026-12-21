@@ -27,6 +27,7 @@ import com.ege.sehirrehberi.data.PlaceLab
 import com.ege.sehirrehberi.detail.PlaceDetailActivity
 import com.ege.sehirrehberi.model.Category
 import com.ege.sehirrehberi.util.LocationHelper
+import com.ege.sehirrehberi.util.MarkerIcons
 import com.ege.sehirrehberi.util.PhotoUtils
 import com.ege.sehirrehberi.util.openDirections
 import com.ege.sehirrehberi.util.toast
@@ -34,7 +35,6 @@ import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
-import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -64,6 +64,9 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     // ---- Alttaki kayar kart (BottomSheet) ----
     private lateinit var placeSheet: View
     private lateinit var sheetBehavior: BottomSheetBehavior<View>
+
+    // Kategori ikonlu pinler (ilk kullanıldığında oluşturuluyor)
+    private val markerIcons by lazy { MarkerIcons(requireContext()) }
 
     // Yatay ekran düzeni için (bkz. applyLandscapeLayout)
     private var isLandscape = false
@@ -382,8 +385,8 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
                 MarkerOptions()
                     .position(LatLng(place.latitude, place.longitude))
                     .title(place.name)
-                    // Her kategoriye farklı renkte pin
-                    .icon(BitmapDescriptorFactory.defaultMarker(place.category.markerHue))
+                    // Her kategoriye kendi renginde ve ikonunda pin (bkz. MarkerIcons.kt)
+                    .icon(markerIcons.forCategory(place.category))
             )
             // Pine mekanın id'sini iliştiriyoruz, tıklanınca hangi mekan olduğunu buradan anlıyoruz
             marker?.tag = place.id
