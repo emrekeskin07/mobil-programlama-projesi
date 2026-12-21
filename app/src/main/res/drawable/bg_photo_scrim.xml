@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Detay ekranında fotoğrafın üstünde ve altında karartma: beyaz başlık ve ikonlar okunsun diye -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="90"
+        android:centerColor="#00000000"
+        android:endColor="#66000000"
+        android:startColor="#AA000000" />
+</shape>
