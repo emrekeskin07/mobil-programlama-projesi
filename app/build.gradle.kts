@@ -3,6 +3,7 @@ import java.util.Properties
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("com.google.gms.google-services")
 }
 
 // Google Maps API anahtarını local.properties dosyasından okuyoruz.
@@ -54,7 +55,18 @@ dependencies {
     implementation("androidx.recyclerview:recyclerview:1.3.2")    // RecyclerView, Adapter, ViewHolder
     implementation("androidx.constraintlayout:constraintlayout:2.2.0")
 
+    // Material Design 3 widget'ları: MaterialButton, TextInputLayout, Chip, BottomNavigationView,
+    // BottomSheet, FloatingActionButton, CollapsingToolbarLayout, Slider, MaterialSwitch, MaterialCardView ...
+    implementation("com.google.android.material:material:1.12.0")
+
     // Proje şartı: Google Maps SDK ve GPS (slaytlarda yok, proje dokümanı zorunlu tutuyor)
     implementation("com.google.android.gms:play-services-maps:19.0.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
+
+    // Firebase: BoM (Bill of Materials) bütün Firebase kütüphanelerinin uyumlu sürümlerini seçer,
+    // bu yüzden alttaki satırlara sürüm numarası yazmıyoruz.
+    // 33.7.0: projedeki Kotlin 2.0 ile uyumlu son sürüm (daha yenileri Kotlin 2.3+ istiyor)
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-auth")       // Giriş / kayıt
+    implementation("com.google.firebase:firebase-firestore")  // Mekanlar, yorumlar, favoriler
 }

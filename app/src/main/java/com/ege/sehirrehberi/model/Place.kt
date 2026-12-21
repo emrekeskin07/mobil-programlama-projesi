@@ -1,11 +1,13 @@
 package com.ege.sehirrehberi.model
 
+import java.util.Calendar
 import java.util.UUID
 
 /**
  * Haritada gösterilen mekan ya da etkinlik. Hafta 2'deki MVC yapısında "Model" katmanı.
  * CriminalIntent'teki Crime sınıfının bu projedeki karşılığı.
  *
+ * Firestore'da "places" koleksiyonunda, belge adı id olacak şekilde saklanır.
  * Ortalama puan burada tutulmuyor, yorumlardan hesaplanıyor (PlaceLab.getRatingSummary).
  */
 data class Place(
@@ -17,7 +19,37 @@ data class Place(
     var openingHours: String = "",
     var latitude: Double = 0.0,
     var longitude: Double = 0.0,
-    var photoPath: String? = null,  // telefondaki fotoğraf dosyasının yolu, yoksa null
+    var photo: String? = null,      // küçültülmüş fotoğrafın Base64 metni, yoksa null (bkz. PhotoUtils)
     var eventDate: Long? = null,    // sadece konser/sergi için, milisaniye cinsinden tarih
-    var ownerId: UUID? = null       // mekanı ekleyen kullanıcının id'si
-)
+    var ownerId: String? = null     // mekanı ekleyen kullanıcının id'si (Firebase uid)
+) {
+
+    /**
+     * Mekan şu an açık mı? Çalışma saatleri "09:00 - 22:00" biçiminde olmalı.
+     * Etkinliklerin saati tek olduğu için ("20:00") ya da biçim tanınmazsa null döner (bilinmiyor).
+     * Gece yarısını geçen saatler de doğru hesaplanır: "18:00 - 02:00" gibi.
+     */
+    fun isOpenNow(now: Calendar = Calendar.getInstance()): Boolean? {
+        val parts = openingHours.split("-").map { it.trim() }
+        if (parts.size != 2) return null
+        val open = toMinutes(parts[0]) ?: return null
+        val close = toMinutes(parts[1]) ?: return null
+        val current = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
+
+        return if (close > open) {
+            current in open until close                 // örn. 09:00 - 22:00
+        } else {
+            current >= open || current < close          // örn. 18:00 - 02:00 ya da 09:00 - 00:00
+        }
+    }
+
+    /** "09:30" -> 570 (gece yarısından beri geçen dakika). Biçim yanlışsa null. */
+    private fun toMinutes(time: String): Int? {
+        val pieces = time.split(":")
+        if (pieces.size != 2) return null
+        val hour = pieces[0].toIntOrNull() ?: return null
+        val minute = pieces[1].toIntOrNull() ?: return null
+        if (hour !in 0..24 || minute !in 0..59) return null
+        return hour * 60 + minute
+    }
+}
