@@ -9,6 +9,9 @@ import java.util.UUID
 /** 3. ekran: Mekan detay. */
 class PlaceDetailActivity : SingleFragmentActivity() {
 
+    // Detay ekranının kendi toolbar'ı var (fotoğrafla birlikte küçülen CollapsingToolbar)
+    override val showToolbar: Boolean = false
+
     override fun createFragment(): Fragment {
         // Hafta 3: Intent extra'sından mekan id'sini al, Hafta 5: fragment'a argüman olarak geçir
         val placeId = UUID.fromString(intent.getStringExtra(EXTRA_PLACE_ID))

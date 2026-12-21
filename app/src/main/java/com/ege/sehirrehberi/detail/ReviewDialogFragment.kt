@@ -7,14 +7,15 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.widget.EditText
 import android.widget.RatingBar
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
 import com.ege.sehirrehberi.R
 import com.ege.sehirrehberi.util.toast
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
  * Yorum yazma ve 1-5 yıldız verme diyaloğu.
  * Hafta 6: DialogFragment + AlertDialog.Builder. CriminalIntent'teki DatePickerFragment ile aynı yapı.
+ * MaterialAlertDialogBuilder, AlertDialog.Builder'ın Material tasarımlı (yuvarlak köşeli) hali.
  *
  * Neden düz AlertDialog değil de DialogFragment? Ekran döndürülünce düz AlertDialog kaybolur,
  * DialogFragment ise FragmentManager tarafından geri yüklenir. Yazılan yorum ve verilen yıldız da korunur.
@@ -26,10 +27,10 @@ class ReviewDialogFragment : DialogFragment() {
         val ratingBar: RatingBar = view.findViewById(R.id.dialog_rating_bar)
         val reviewField: EditText = view.findViewById(R.id.dialog_review_text)
 
-        return AlertDialog.Builder(requireContext())
+        return MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.review_dialog_title)
             .setView(view)
-            .setPositiveButton(android.R.string.ok) { _, _ ->
+            .setPositiveButton(R.string.review_send) { _, _ ->
                 if (ratingBar.rating < 1f) {
                     toast(R.string.review_rating_required)
                 } else {
