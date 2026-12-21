@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Harita kutucuklarını indirmek için internet -->
+    <!-- Harita kutucuklarını indirmek ve Firebase'e bağlanmak için internet -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- GPS ile konum bulma (proje şartı) -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -9,10 +9,11 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@android:drawable/ic_dialog_map"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
-        android:theme="@style/Theme.SehirRehberi">
+        android:theme="@style/Theme.LetsMeet">
 
         <!-- Google Maps API anahtarı. Değer app/build.gradle.kts üzerinden local.properties'ten gelir -->
         <meta-data
@@ -22,37 +23,26 @@
         <!-- 1. ekran: Giriş / Kayıt. Uygulama buradan açılır (MAIN + LAUNCHER, Hafta 10) -->
         <activity
             android:name=".auth.AuthActivity"
-            android:exported="true"
-            android:label="@string/title_auth">
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
 
-        <!-- 2. ekran: Keşfet (harita). singleTop: Up tuşuyla dönünce yeniden oluşturulmasın -->
+        <!--
+            Ana ekran: alttaki menüyle Keşfet (harita), Kaydedilenler ve Profil fragment'ları arasında geçilir.
+            singleTop: başka ekrandan geri dönünce yeniden oluşturulmasın
+        -->
         <activity
-            android:name=".explore.ExploreMapActivity"
-            android:label="@string/app_name"
+            android:name=".MainActivity"
             android:launchMode="singleTop" />
 
-        <!-- 3. ekran: Mekan detay. parentActivityName ile Up (geri ok) butonu çalışır (Hafta 6) -->
-        <activity
-            android:name=".detail.PlaceDetailActivity"
-            android:label="@string/title_detail"
-            android:parentActivityName=".explore.ExploreMapActivity" />
+        <!-- Mekan detay -->
+        <activity android:name=".detail.PlaceDetailActivity" />
 
-        <!-- 4. ekran: Yeni mekan ekleme / düzenleme -->
-        <activity
-            android:name=".addplace.AddPlaceActivity"
-            android:label="@string/title_add_place"
-            android:parentActivityName=".explore.ExploreMapActivity" />
-
-        <!-- 5. ekran: Kaydedilenler ve Profil -->
-        <activity
-            android:name=".saved.SavedPlacesActivity"
-            android:label="@string/title_saved"
-            android:parentActivityName=".explore.ExploreMapActivity" />
+        <!-- Yeni mekan ekleme / düzenleme -->
+        <activity android:name=".addplace.AddPlaceActivity" />
     </application>
 
 </manifest>

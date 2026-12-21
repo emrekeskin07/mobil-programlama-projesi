@@ -1,6 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hafta 4: Bütün Activity'lerin ortak layout'u. Fragment bu FrameLayout'un içine yerleşir. -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/fragment_container"
+<!--
+    SingleFragmentActivity'nin düzeni (Hafta 4): üstte MaterialToolbar, altında fragment'ın konacağı kutu.
+    Toolbar'ı gizlemek isteyen ekranlar (giriş, detay) SingleFragmentActivity.showToolbar = false yapar.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent" />
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize" />
+
+    <FrameLayout
+        android:id="@+id/fragment_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+</LinearLayout>
