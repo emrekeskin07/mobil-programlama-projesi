@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Hafta 1: String resources. Ekranda görünen bütün yazılar burada, kodun içinde değil. -->
 <resources>
-    <string name="app_name">Let\'s Meet</string>
+    <string name="app_name">KöşeBucak</string>
     <string name="app_slogan">Şehrin en güzel mekanlarını keşfet</string>
 
     <!-- Ekran başlıkları -->
@@ -123,7 +123,7 @@
     <string name="remove_favorite_description">Favoriden çıkar</string>
 
     <!-- 6. Profil -->
-    <string name="profile_member">Let\'s Meet üyesi</string>
+    <string name="profile_member">KöşeBucak üyesi</string>
     <string name="stat_favorites">Favori</string>
     <string name="stat_places">Mekan</string>
     <string name="stat_reviews">Yorum</string>

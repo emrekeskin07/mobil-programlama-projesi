@@ -5,6 +5,9 @@
     "on_xxx" renkleri, o rengin üstüne yazılan yazı/ikon rengidir.
 -->
 <resources>
+    <!-- Uygulama ikonunun arka planı (KöşeBucak gece mavisi) -->
+    <color name="launcher_background">#1A2B49</color>
+
     <color name="primary">#1F6F7A</color>
     <color name="on_primary">#FFFFFF</color>
     <color name="primary_container">#C4EBF0</color>

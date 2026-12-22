@@ -21,15 +21,25 @@
         android:paddingEnd="28dp"
         android:paddingBottom="24dp">
 
-        <!-- Logo -->
-        <ImageView
+        <!--
+            Logo: uygulama ikonundaki "K" çizimi (ic_launcher_foreground).
+            Çizim 108 birimlik alanın ortasında küçük durduğu için resmi kutudan büyük (150dp) yapıp
+            ortalıyoruz; kutunun dışına taşan boş kenarlar kesiliyor, K kutuyu dolduruyor.
+        -->
+        <FrameLayout
             android:layout_width="88dp"
             android:layout_height="88dp"
             android:background="@drawable/bg_logo"
-            android:importantForAccessibility="no"
-            android:padding="18dp"
-            android:src="@drawable/ic_place"
-            app:tint="@android:color/white" />
+            android:clipChildren="true"
+            android:importantForAccessibility="no">
+
+            <ImageView
+                android:layout_width="150dp"
+                android:layout_height="150dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_launcher_foreground" />
+        </FrameLayout>
 
         <TextView
             android:layout_width="wrap_content"

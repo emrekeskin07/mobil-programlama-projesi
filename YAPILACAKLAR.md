@@ -1,4 +1,4 @@
-# Let's Meet: Durum ve Yapılacaklar
+# KöşeBucak: Durum ve Yapılacaklar
 
 Son güncelleme: 21 Aralık 2026 · Teslim: **28 Aralık 2026** (ders saatinde, bilgisayar başında kontrol)
 
