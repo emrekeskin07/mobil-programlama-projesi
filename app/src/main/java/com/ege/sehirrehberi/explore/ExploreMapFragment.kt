@@ -53,7 +53,8 @@ import java.util.UUID
 /**
  * Keşfet ekranı: GPS konumu, mekan pinleri, arama, kategori çipleri, filtre paneli ve alttaki kayar kart.
  *
- * OnMapReadyCallback bir interface (Hafta 7 - Lesson 3). Harita hazır olunca onMapReady çağrılır.
+ * Fragment OnMapReadyCallback interface'ini uyguluyor. Harita yüklenip kullanıma hazır olunca
+ * Google Maps bizim onMapReady fonksiyonumuzu çağırıyor, pinleri falan orada çiziyoruz.
  */
 class ExploreMapFragment : Fragment(), OnMapReadyCallback {
 
@@ -105,7 +106,8 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     private var savedCameraZoom: Float = LocationHelper.DEFAULT_ZOOM
 
     /*
-     * Konum izni isteme. Slaytlarda yok; Android 6'dan beri konum izni çalışma anında kullanıcıya sorulmak zorunda.
+     * Konum izni isteme. Android 6'dan beri konum izni sadece manifeste yazmakla olmuyor,
+     * uygulama çalışırken kullanıcıya ayrıca sorulması gerekiyor.
      * Kullanıcı izin verirse haritada mavi nokta görünür ve kamera konuma gider.
      */
     private val locationPermissionLauncher =
@@ -119,7 +121,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Hafta 2: Ekran döndüyse kaydettiğimiz bilgileri geri al
+        // Ekran döndüyse onSaveInstanceState'te kaydettiğimiz bilgileri geri alıyoruz
         if (savedInstanceState != null) {
             selectedPlaceId = savedInstanceState.getString(KEY_SELECTED_PLACE)?.let { UUID.fromString(it) }
             filter = FilterSheetFragment.filterFromBundle(savedInstanceState)
@@ -169,8 +171,8 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         if (isLandscape) applyLandscapeLayout()
 
-        // Arama: her harf yazıldığında pinleri yeniden çiz.
-        // Hafta 4: TextWatcher (CriminalIntent'te başlık alanı için kullanılmıştı)
+        // Arama: TextWatcher ile her harf yazıldığında pinleri yeniden çiziyoruz,
+        // böylece kullanıcı yazdıkça sonuçlar anında değişiyor.
         searchField.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -198,7 +200,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         filterButton.setOnClickListener { showFilterSheet() }
         updateFilterButton()
 
-        // + butonu: yeni mekan ekleme ekranı (Hafta 3: explicit intent)
+        // + butonu: explicit intent ile yeni mekan ekleme ekranını açıyor
         addPlaceButton.setOnClickListener {
             startActivity(AddPlaceActivity.newIntent(requireContext(), null))
         }
@@ -216,7 +218,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         setUpList()
 
         // Harita da bir fragment. Bu fragment'ın içine "child fragment" olarak ekliyoruz.
-        // Hafta 4'teki FragmentManager mantığının aynısı: önce var mı bak, yoksa ekle.
+        // Önce zaten eklenmiş mi diye bakıyoruz (ekran dönünce tekrar eklenmesin), yoksa ekliyoruz.
         val mapFragment = childFragmentManager.findFragmentById(R.id.map_container) as SupportMapFragment?
             ?: SupportMapFragment.newInstance().also { newFragment ->
                 childFragmentManager.beginTransaction()
@@ -521,7 +523,8 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
 
     override fun onResume() {
         super.onResume()
-        // Hafta 5: Reloading. Başka ekranda mekan eklenmiş, silinmiş ya da yorum yazılmış olabilir.
+        // Ekrana geri dönülünce pinleri yeniliyoruz, çünkü başka ekranda mekan eklenmiş,
+        // silinmiş ya da yorum yazılmış olabilir.
         refreshMarkers()
         selectedPlaceId?.let { showPlaceCard(it) }
     }
@@ -662,7 +665,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     @Suppress("DEPRECATION")
     private fun showFilterSheet() {
         val sheet = FilterSheetFragment.newInstance(filter)
-        // Hafta 6: Panelin sonucu bu fragment'a göndermesi için hedef olarak kendimizi veriyoruz
+        // Panel seçilen filtreleri geri göndersin diye bu fragment'ı hedef (target) olarak veriyoruz
         sheet.setTargetFragment(this, REQUEST_FILTER)
         sheet.show(parentFragmentManager, DIALOG_FILTER)
     }
@@ -674,10 +677,10 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     }
 
     /**
-     * Filtre panelinden gelen sonuç (Hafta 6: sending data to the target fragment).
-     * Not: Android Studio bu fonksiyonun üstünü çizebilir (deprecated). Derste gösterilen yapı bu, çalışıyor.
+     * Filtre paneli "Uygula"ya basılınca seçilen filtreleri buraya gönderiyor.
+     * Android Studio bu fonksiyonun üstünü çiziyor (deprecated), ama hâlâ çalışıyor.
      */
-    @Deprecated("Derste gösterilen target fragment yapısı")
+    @Deprecated("Filtre panelinden dönen sonucu alıyor")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (resultCode != Activity.RESULT_OK || data == null) return
@@ -691,7 +694,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    // ===================== DÖNDÜRME (Hafta 2: onSaveInstanceState) =====================
+    // ===================== DÖNDÜRME (onSaveInstanceState) =====================
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)

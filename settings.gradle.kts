@@ -1,4 +1,4 @@
-// Gradle'ın kütüphaneleri hangi depolardan indireceğini söyler (Hafta 7 - Lesson 4: Repositories)
+// Gradle'ın kütüphaneleri hangi depolardan indireceğini söyler
 pluginManagement {
     repositories {
         google()

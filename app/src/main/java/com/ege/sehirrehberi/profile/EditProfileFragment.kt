@@ -23,15 +23,15 @@ import com.google.android.material.textfield.TextInputLayout
 import java.io.File
 
 /**
- * Profili düzenleme ekranı: fotoğraf, ad, soyad, yaş ve "hakkımda".
+ * Profil düzenleme ekranı: profil fotoğrafı, ad, soyad, yaş ve "hakkımda".
  *
- * Fotoğraf seçme, mekan ekleme ekranındakiyle aynı yöntem (Hafta 9: implicit intent ile galeriden resim alma):
- * seçilen resim önce geçici dosyaya kopyalanır, "Kaydet"e basılınca küçültülüp Base64 olarak Firestore'a yazılır.
- * Kullanıcı kaydetmeden çıkarsa eski fotoğrafı bozulmaz.
+ * Fotoğrafı mekan ekleme ekranındaki gibi galeriden seçiyoruz. Seçilen resmi önce geçici bir dosyaya
+ * kopyalıyoruz, "Kaydet"e basılınca küçültüp Base64 olarak Firestore'a yazıyoruz.
+ * Kullanıcı kaydetmeden çıkarsa eski fotoğrafı olduğu gibi kalıyor.
  */
 class EditProfileFragment : Fragment() {
 
-    private var pendingPhotoPath: String? = null   // yeni seçilen, henüz kaydedilmemiş fotoğraf
+    private var pendingPhotoPath: String? = null   // yeni seçilen ama henüz kaydedilmemiş fotoğrafın dosyası
     private var photoRemoved = false               // "Fotoğrafı kaldır"a basıldı mı
 
     private lateinit var avatarInitial: TextView
@@ -45,7 +45,7 @@ class EditProfileFragment : Fragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Hafta 2: Ekran döndürülünce seçilen ama kaydedilmemiş fotoğraf kaybolmasın
+        // Ekran döndüyse seçilen ama kaydedilmemiş fotoğrafı ve "kaldır" bilgisini geri alıyoruz
         if (savedInstanceState != null) {
             pendingPhotoPath = savedInstanceState.getString(KEY_PENDING_PHOTO)
             photoRemoved = savedInstanceState.getBoolean(KEY_PHOTO_REMOVED)
@@ -69,7 +69,8 @@ class EditProfileFragment : Fragment() {
         ageField = view.findViewById(R.id.age_field)
         bioField = view.findViewById(R.id.bio_field)
 
-        // Formu kayıtlı profille doldur. Ekran döndüyse doldurmuyoruz: id'li alanlar yazılanları kendisi saklıyor.
+        // Formu kayıtlı profil bilgileriyle dolduruyoruz. Ekran döndüyse doldurmuyoruz,
+        // çünkü id'li alanlar kullanıcının yazdıklarını kendisi saklıyor, üzerine yazarsak onlar silinir.
         if (savedInstanceState == null) {
             val profile = PlaceLab.get(requireContext()).profile
             firstNameField.setText(profile.firstName)
@@ -78,23 +79,28 @@ class EditProfileFragment : Fragment() {
             bioField.setText(profile.bio)
         }
 
+        // Hem yuvarlak fotoğrafa hem "Fotoğrafı değiştir" yazısına basınca galeri açılıyor
         view.findViewById<View>(R.id.edit_photo_box).setOnClickListener { pickPhoto() }
         view.findViewById<MaterialButton>(R.id.change_photo_button).setOnClickListener { pickPhoto() }
         removePhotoButton.setOnClickListener {
+            // Yeni seçilmiş bir fotoğraf varsa geçici dosyasını da siliyoruz
             pendingPhotoPath?.let { File(it).delete() }
             pendingPhotoPath = null
             photoRemoved = true
             showCurrentPhoto()
         }
         view.findViewById<MaterialButton>(R.id.save_profile_button).setOnClickListener { saveProfile() }
-        // Kullanıcı yaşı düzeltmeye başlayınca hata yazısı kalksın
+        // Kullanıcı yaşı düzeltmeye başlayınca alttaki hata yazısını kaldırıyoruz
         ageField.doAfterTextChanged { ageLayout.error = null }
 
         showCurrentPhoto()
         return view
     }
 
-    /** Önizleme: yeni seçilen fotoğraf > kayıtlı fotoğraf > kullanıcı adının baş harfi. */
+    /**
+     * Yuvarlak alanda hangi resim görünecek? Sırasıyla: yeni seçilen fotoğraf, kayıtlı fotoğraf,
+     * ikisi de yoksa kullanıcı adının baş harfi.
+     */
     private fun showCurrentPhoto() {
         val pending = pendingPhotoPath
         val savedPhoto = if (photoRemoved) null else PlaceLab.get(requireContext()).profile.photo
@@ -106,20 +112,24 @@ class EditProfileFragment : Fragment() {
         avatarPhoto.setImageBitmap(bitmap)
         avatarPhoto.visibility = if (bitmap != null) View.VISIBLE else View.GONE
         avatarInitial.text = Session.currentUser?.username?.take(1)?.uppercase().orEmpty()
+        // Kaldırılacak bir fotoğraf yoksa "Fotoğrafı kaldır" butonunu göstermiyoruz
         removePhotoButton.visibility = if (bitmap != null) View.VISIBLE else View.GONE
     }
 
+    /** Galeriyi açıyor. "Bana bir resim ver" diyen örtülü bir intent gönderiyoruz. */
     @Suppress("DEPRECATION")
     private fun pickPhoto() {
         val pickIntent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
         try {
             startActivityForResult(Intent.createChooser(pickIntent, getString(R.string.pick_photo)), REQUEST_PHOTO)
         } catch (e: ActivityNotFoundException) {
+            // Telefonda resim seçebilecek bir uygulama yoksa
             toast(R.string.no_app_found)
         }
     }
 
-    @Deprecated("Derste gösterilen startActivityForResult yapısı")
+    /** Galeriden resim seçilince buraya dönüyoruz. Seçilen resmi geçici dosyaya kopyalayıp önizlemede gösteriyoruz. */
+    @Deprecated("startActivityForResult ile açılan galeriden dönen sonucu alıyor")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (requestCode != REQUEST_PHOTO || resultCode != Activity.RESULT_OK) return
@@ -138,7 +148,7 @@ class EditProfileFragment : Fragment() {
         val user = Session.currentUser ?: return
         val placeLab = PlaceLab.get(requireContext())
 
-        // Yaş boş bırakılabilir; yazıldıysa mantıklı bir sayı olmalı
+        // Yaş boş bırakılabilir ama yazıldıysa mantıklı bir sayı olmalı
         val ageText = ageField.text.toString().trim()
         val age = ageText.toIntOrNull()
         ageLayout.error = null
@@ -147,7 +157,8 @@ class EditProfileFragment : Fragment() {
             return
         }
 
-        // Fotoğraf: yeni seçildiyse küçült ve Base64'e çevir; kaldırıldıysa null; dokunulmadıysa eskisi kalsın
+        // Fotoğraf: yeni seçildiyse küçültüp Base64'e çeviriyoruz, kaldırıldıysa null,
+        // hiç dokunulmadıysa eski fotoğraf kalıyor
         var photo = if (photoRemoved) null else placeLab.profile.photo
         pendingPhotoPath?.let { tempPath ->
             photo = PhotoUtils.encodeToBase64(tempPath, PROFILE_PHOTO_SIZE) ?: photo
@@ -166,6 +177,7 @@ class EditProfileFragment : Fragment() {
         requireActivity().finish()
     }
 
+    /** Ekran dönmeden önce seçilen fotoğrafın yolunu ve "kaldır" bilgisini Bundle'a koyuyoruz. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_PENDING_PHOTO, pendingPhotoPath)
@@ -177,7 +189,7 @@ class EditProfileFragment : Fragment() {
         private const val KEY_PENDING_PHOTO = "pending_photo"
         private const val KEY_PHOTO_REMOVED = "photo_removed"
 
-        /** Profil fotoğrafı küçük bir dairede görünüyor, 400 piksel yeterli (~30 KB). */
+        /** Profil fotoğrafı küçük bir dairede görünüyor, 400 piksel yetiyor (yaklaşık 30 KB). */
         private const val PROFILE_PHOTO_SIZE = 400
         private const val MIN_AGE = 13
         private const val MAX_AGE = 120

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Hafta 1: String resources. Ekranda görünen bütün yazılar burada, kodun içinde değil. -->
+<!-- Ekranda görünen bütün yazıları burada tutuyoruz, kodun içine yazmıyoruz. Böylece hepsi tek yerden değiştirilebiliyor. -->
 <resources>
     <string name="app_name">KöşeBucak</string>
     <string name="app_slogan">Şehrin en güzel mekanlarını keşfet</string>

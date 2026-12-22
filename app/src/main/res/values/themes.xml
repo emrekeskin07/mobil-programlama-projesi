@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!--
-        Hafta 5: Styles, themes and theme attributes.
         Material 3 teması. NoActionBar: üstteki çubuğu her ekran kendi layout'unda MaterialToolbar ile koyuyor
         (detay ekranında fotoğrafla birlikte küçülen CollapsingToolbar olabilsin diye).
         Butonlar, kartlar, çipler gibi bütün Material widget'ları renklerini buradan alır.

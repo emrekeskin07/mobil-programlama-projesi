@@ -16,11 +16,10 @@ import com.ege.sehirrehberi.model.Place
 import com.ege.sehirrehberi.util.toast
 
 /**
- * Kaydedilenler ekranı: kullanıcının favoriye aldığı mekanlar (alt menüdeki 2. sekme).
- * Yapı olarak CriminalIntent'teki CrimeListFragment'ın karşılığı (Hafta 4 ve 5).
+ * Kaydedilenler ekranı (alt menüdeki ikinci sekme): kullanıcının favoriye aldığı mekanların listesi.
  *
- * Veriler Firestore'dan geliyor. Firestore okuduğu verilerin kopyasını telefonda sakladığı için
- * bu ekran internet yokken de çalışır (proje şartı: favorileri çevrimdışı görüntüleme).
+ * Veriler Firestore'dan geliyor. Firestore okuduğu verilerin bir kopyasını telefonda sakladığı için
+ * bu ekran internet yokken de çalışıyor, yani favoriler çevrimdışı da görünüyor.
  */
 class SavedPlacesFragment : Fragment(), PlaceAdapter.Listener {
 
@@ -36,25 +35,30 @@ class SavedPlacesFragment : Fragment(), PlaceAdapter.Listener {
         val view = inflater.inflate(R.layout.fragment_saved_places, container, false)
         emptyText = view.findViewById(R.id.empty_text)
         placeRecyclerView = view.findViewById(R.id.place_recycler_view)
+        // LayoutManager satırların nasıl dizileceğini belirliyor, burada alt alta
         placeRecyclerView.layoutManager = LinearLayoutManager(requireContext())
         return view
     }
 
     override fun onResume() {
         super.onResume()
-        // Hafta 5: Detay ekranından dönünce liste güncel olsun
+        // Detay ekranından geri dönünce (ör. orada favoriden çıkarıldıysa) liste güncel olsun
         updateUI()
     }
 
-    /** Alt menüden bu sekmeye geçilince (fragment gizliyken görünür olunca) listeyi yenile. */
+    /**
+     * Ana ekranda sekmeleri gizleyip gösteriyoruz (bkz. MainActivity). Bu sekmeye geçilince
+     * fragment yeniden oluşmuyor, sadece görünür oluyor. O an listeyi yeniliyoruz.
+     */
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden) updateUI()
     }
 
-    // Firestore'dan yeni veri gelince listeyi yenile (bkz. PlaceLab.Listener)
+    // Firestore'dan yeni veri gelince listeyi yenilemek için dinleyici (bkz. PlaceLab.Listener)
     private val dataListener = PlaceLab.Listener { updateUI() }
 
+    // Ekran görünürken dinliyoruz, görünmez olunca bırakıyoruz. Yoksa kapalı ekranı boşuna güncellemeye çalışırdık.
     override fun onStart() {
         super.onStart()
         PlaceLab.get(requireContext()).addListener(dataListener)
@@ -65,11 +69,13 @@ class SavedPlacesFragment : Fragment(), PlaceAdapter.Listener {
         PlaceLab.get(requireContext()).removeListener(dataListener)
     }
 
+    /** Favori listesini PlaceLab'dan alıp RecyclerView'a veriyor. */
     private fun updateUI() {
         if (view == null) return
         val places = PlaceLab.get(requireContext()).getFavoritePlaces()
 
-        // Hafta 5: Adapter yoksa oluştur, varsa sadece veriyi yenile
+        // Adapter ilk seferde oluşturuluyor. Sonraki seferlerde yenisini oluşturmak yerine
+        // sadece listesini değiştirip "veri değişti" diyoruz, kaydırma konumu da korunuyor.
         val currentAdapter = adapter
         if (currentAdapter == null) {
             adapter = PlaceAdapter(places, PlaceAdapter.Mode.SAVED, listener = this)
@@ -79,16 +85,18 @@ class SavedPlacesFragment : Fragment(), PlaceAdapter.Listener {
             @Suppress("NotifyDataSetChanged")
             currentAdapter.notifyDataSetChanged()
         }
+        // Hiç favori yoksa liste yerine "henüz favorin yok" anlamındaki yazıyı gösteriyoruz
         emptyText.visibility = if (places.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    // ===================== PlaceAdapter.Listener =====================
+    // ===================== Listedeki tıklamalar (PlaceAdapter.Listener) =====================
 
+    /** Satıra basınca o mekanın detay ekranını açıyoruz. */
     override fun onPlaceClicked(place: Place) {
         startActivity(PlaceDetailActivity.newIntent(requireContext(), place.id))
     }
 
-    /** Kalbe basınca favoriden çıkar. Firestore değişikliği bildirince liste kendiliğinden yenilenir. */
+    /** Kalbe basınca mekanı favorilerden çıkarıyoruz. Firestore değişikliği haber verince liste kendisi yenileniyor. */
     override fun onFavoriteClicked(place: Place) {
         val user = Session.currentUser ?: return
         PlaceLab.get(requireContext()).setFavorite(user.id, place.id, false)

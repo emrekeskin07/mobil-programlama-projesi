@@ -48,9 +48,9 @@ import java.util.UUID
  *
  * Konum iki yoldan seçilir: haritaya dokunmak ya da "Mevcut Konumumu Kullan".
  * Kategori, açılır menüden (exposed dropdown: TextInputLayout + AutoCompleteTextView) seçilir.
- * Fotoğraflar galeriden seçilir (Hafta 9: implicit intent + startActivityForResult,
- * CriminalIntent'te rehberden şüpheli seçmekle aynı yapı). En fazla MAX_PLACE_PHOTOS fotoğraf eklenebilir,
- * seçilenler yatay bir RecyclerView'da (Hafta 4) küçük resim olarak görünür.
+ * Fotoğrafları galeriden seçiyoruz. Bunun için implicit intent ile "bana resim ver" diyip
+ * startActivityForResult ile sonucu bekliyoruz. En fazla MAX_PLACE_PHOTOS tane fotoğraf eklenebiliyor,
+ * seçilenler ekranda yatay kayan bir RecyclerView'da küçük resim olarak görünüyor.
  *
  * Fotoğraflar kaydedilene kadar uygulamanın geçici klasöründe dosya olarak duruyor. Düzenleme modunda
  * mekanın kayıtlı fotoğrafları da açılışta dosyaya yazılıyor; böylece hepsi aynı şekilde işleniyor
@@ -94,7 +94,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         isEditMode = argId != null
 
         if (savedInstanceState != null) {
-            // Hafta 2: Ekran döndü, sakladıklarımızı geri al
+            // Ekran döndüyse onSaveInstanceState'te sakladıklarımızı geri alıyoruz
             placeId = UUID.fromString(savedInstanceState.getString(KEY_PLACE_ID))
             if (savedInstanceState.containsKey(KEY_LAT)) {
                 selectedLatLng = LatLng(savedInstanceState.getDouble(KEY_LAT), savedInstanceState.getDouble(KEY_LNG))
@@ -164,7 +164,8 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
             }
         }
 
-        // Hafta 4: RecyclerView. Bu sefer satırları yan yana dizen (HORIZONTAL) bir LayoutManager kullanıyoruz.
+        // Fotoğraf şeridi de bir RecyclerView, sadece LayoutManager'ı HORIZONTAL verdik ki
+        // satırlar alt alta değil yan yana dizilsin.
         view.findViewById<TextView>(R.id.photos_hint).text = getString(R.string.photos_hint, MAX_PLACE_PHOTOS)
         photoRecyclerView.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         photoAdapter = PhotoStripAdapter()
@@ -260,7 +261,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    // ===================== TARİH (Hafta 6: DialogFragment + target fragment) =====================
+    // ===================== TARİH (DialogFragment ile tarih seçme) =====================
 
     @Suppress("DEPRECATION")
     private fun showDatePicker() {
@@ -269,7 +270,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         dialog.show(parentFragmentManager, DIALOG_DATE)
     }
 
-    // ===================== FOTOĞRAF (Hafta 9: implicit intent ile başka uygulamadan veri alma) =====================
+    // ===================== FOTOĞRAF (galeriden resim seçme) =====================
 
     /** Geçici klasörde yeni, benzersiz adlı bir fotoğraf dosyası. */
     private fun newPhotoFile(): File {
@@ -298,10 +299,10 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
 
     /**
      * Diyalogdan (tarih) ve galeriden (fotoğraf) gelen sonuçlar buraya düşer.
-     * Hangi istekten geldiğini requestCode söyler (Hafta 3 ve 6).
-     * Not: Android Studio bu fonksiyonun üstünü çizebilir (deprecated). Derste gösterilen yapı bu, çalışıyor.
+     * Hangi istekten geldiğini requestCode'a bakarak anlıyoruz.
+     * Android Studio bu fonksiyonun üstünü çiziyor (deprecated), ama hâlâ çalışıyor.
      */
-    @Deprecated("Derste gösterilen startActivityForResult / target fragment yapısı")
+    @Deprecated("Tarih diyaloğundan ve galeriden dönen sonuçları alıyor")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (resultCode != Activity.RESULT_OK || data == null) return
@@ -357,7 +358,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         photoRecyclerView.scrollToPosition(0)
     }
 
-    // ===================== FOTOĞRAF ŞERİDİ (Hafta 4: RecyclerView, Adapter, ViewHolder) =====================
+    // ===================== FOTOĞRAF ŞERİDİ (RecyclerView, Adapter, ViewHolder) =====================
 
     /** Şeritteki bir fotoğraf: küçük resim, kaldır butonu ve ilk fotoğrafta "Kapak" etiketi. */
     private inner class PhotoHolder(view: View) : RecyclerView.ViewHolder(view) {
@@ -472,7 +473,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         requireActivity().finish()
     }
 
-    // ===================== DÖNDÜRME (Hafta 2) =====================
+    // ===================== DÖNDÜRME =====================
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)

@@ -6,14 +6,15 @@ import androidx.fragment.app.Fragment
 import com.ege.sehirrehberi.SingleFragmentActivity
 import java.util.UUID
 
-/** 3. ekran: Mekan detay. */
+/** Mekan detay ekranı. Hangi mekanın gösterileceği Intent'le gelen id'den belli oluyor. */
 class PlaceDetailActivity : SingleFragmentActivity() {
 
-    // Detay ekranının kendi toolbar'ı var (fotoğrafla birlikte küçülen CollapsingToolbar)
+    // Detay ekranının kendi toolbar'ı var (fotoğraflarla birlikte küçülen CollapsingToolbar),
+    // o yüzden ortak toolbar'ı gizliyoruz
     override val showToolbar: Boolean = false
 
     override fun createFragment(): Fragment {
-        // Hafta 3: Intent extra'sından mekan id'sini al, Hafta 5: fragment'a argüman olarak geçir
+        // Intent'ten mekan id'sini alıp fragment'a argüman olarak veriyoruz
         val placeId = UUID.fromString(intent.getStringExtra(EXTRA_PLACE_ID))
         return PlaceDetailFragment.newInstance(placeId)
     }
@@ -22,9 +23,9 @@ class PlaceDetailActivity : SingleFragmentActivity() {
         private const val EXTRA_PLACE_ID = "com.ege.sehirrehberi.place_id"
 
         /**
-         * Hafta 3: Bu ekranı açmak isteyen herkes bu fonksiyonu kullanır.
-         * Extra'nın anahtarı sadece bu sınıfta bilindiği için yanlış anahtar kullanma hatası olmaz.
-         * UUID'yi String olarak gönderiyoruz, String extra'lar her Android sürümünde sorunsuz.
+         * Detay ekranını açmak isteyen her yer bu fonksiyonu kullanıyor.
+         * Extra'nın anahtarını sadece bu sınıf bildiği için başka bir yerde yanlış anahtar yazma riski olmuyor.
+         * UUID'yi String olarak gönderiyoruz, karşı tarafta tekrar UUID'ye çeviriyoruz.
          */
         fun newIntent(context: Context, placeId: UUID): Intent =
             Intent(context, PlaceDetailActivity::class.java).putExtra(EXTRA_PLACE_ID, placeId.toString())

@@ -22,10 +22,12 @@ import java.util.Locale
 import java.util.UUID
 
 /**
- * Uygulamadaki bütün verilere tek giriş noktası. CriminalIntent'teki CrimeLab'in karşılığı.
+ * Uygulamadaki bütün veri işlerini yapan sınıf. Ekranlar Firebase'le hiç doğrudan konuşmuyor,
+ * hep bu sınıfın fonksiyonlarını çağırıyor. Böylece veriyle ilgili kod tek bir yerde duruyor,
+ * ekranların kodu da sadece görüntüyle ilgileniyor.
  *
- * Hafta 4: Singleton. Uygulama boyunca bu sınıftan tek bir nesne var, ona PlaceLab.get(context) ile ulaşılır.
- * Hafta 2 (MVC): Ekranlar Firebase'i hiç bilmez, sadece bu sınıfın fonksiyonlarını çağırır.
+ * Uygulama boyunca bu sınıftan tek bir nesne var (singleton), her yerden PlaceLab.get(context) ile ulaşıyoruz.
+ * Böylece bütün ekranlar aynı listeleri görüyor.
  *
  * ---------------- VERİLER NEREDE? ----------------
  * Kullanıcılar : Firebase Authentication (kullanıcı adı + şifre)
@@ -35,22 +37,22 @@ import java.util.UUID
  * Profil       : Firestore "users/{uid}" belgesi (ad, soyad, yaş, hakkımda, fotoğraf)
  *
  * ---------------- NASIL ÇALIŞIYOR? ----------------
- * Firestore'dan veri okumak internet gerektirdiği için cevap hemen gelmez (asenkron).
- * Bu yüzden giriş yapılınca start() ile koleksiyonları "dinlemeye" başlıyoruz (addSnapshotListener).
- * Firestore her değişiklikte (biz ya da başka bir telefon veri eklediğinde) bize güncel listeyi gönderir,
- * biz de onu aşağıdaki ArrayList'lerde tutarız. Ekranlar okurken bu listelerden okur, beklemez.
- * Liste değişince ekranlara Listener ile haber veririz, onlar da kendilerini yeniler.
+ * Firestore'dan veri okumak internet üzerinden olduğu için cevap hemen gelmiyor.
+ * Bu yüzden kullanıcı giriş yapınca start() ile koleksiyonları "dinlemeye" başlıyoruz (addSnapshotListener).
+ * Firestore her değişiklikte (biz ya da başka bir telefon bir şey eklediğinde) bize güncel listeyi gönderiyor,
+ * biz de bunu aşağıdaki listelerde tutuyoruz. Ekranlar veriyi bu listelerden okuyor, beklemiyor.
+ * Liste değişince ekranlara Listener ile haber veriyoruz, onlar da kendilerini yeniliyor.
  *
  * ---------------- İNTERNET YOKKEN ----------------
- * Firestore, okuduğu verilerin bir kopyasını telefonda saklar (offline persistence, Android'de varsayılan açık).
- * İnternet yokken favoriler ve mekanlar bu kopyadan gelir. İnternet yokken yapılan eklemeler de
- * sıraya alınır, internet gelince sunucuya gönderilir.
+ * Firestore okuduğu verilerin bir kopyasını telefonda saklıyor (Android'de bu özellik varsayılan olarak açık).
+ * İnternet yokken favoriler ve mekanlar bu kopyadan geliyor. İnternet yokken yapılan değişiklikler de
+ * sıraya alınıyor, internet gelince sunucuya gönderiliyor.
  */
 class PlaceLab private constructor() {
 
     /**
-     * Veri değişince haberdar olmak isteyen ekranların uygulayacağı interface.
-     * Hafta 7 - Lesson 3: Interface. "fun interface" sayesinde lambda olarak yazılabiliyor:
+     * Veri değişince haber almak isteyen ekranların kullandığı arayüz.
+     * "fun interface" yazdığımız için tek satırda lambda olarak oluşturulabiliyor:
      *   val listener = PlaceLab.Listener { updateUI() }
      */
     fun interface Listener {
@@ -65,40 +67,41 @@ class PlaceLab private constructor() {
     private val reviews = mutableListOf<Review>()
     private val favoriteIds = mutableSetOf<UUID>()   // giriş yapan kullanıcının favori mekanlarının id'leri
 
-    /** Giriş yapan kullanıcının profil bilgileri (Profil ekranında düzenleniyor). */
+    /** Giriş yapan kullanıcının profil bilgileri (Profil ekranında gösterilip düzenleniyor). */
     var profile: UserProfile = UserProfile()
         private set
 
-    private val listeners = mutableListOf<Listener>()
-    private val registrations = mutableListOf<ListenerRegistration>()  // dinlemeyi durdurmak için
-    private var listeningUserId: String? = null
+    private val listeners = mutableListOf<Listener>()                    // haber bekleyen ekranlar
+    private val registrations = mutableListOf<ListenerRegistration>()  // Firestore dinlemelerini sonra durdurabilmek için
+    private var listeningUserId: String? = null                          // şu an kimin verilerini dinliyoruz
 
-    /** Mekan listesi Firestore'dan en az bir kez geldiyse true. */
+    /** Mekan listesi Firestore'dan en az bir kere geldiyse true. Ondan önce liste boş olabilir. */
     var isLoaded: Boolean = false
         private set
 
-    // Türkçe alfabeye göre sıralama (Ç, Ş, İ, Ö doğru yere gelsin diye)
+    // İsimleri Türk alfabesine göre sıralamak için. Normal sıralamada Ç, Ş, İ, Ö gibi harfler en sona gidiyor.
     private val turkishCollator = Collator.getInstance(Locale("tr", "TR"))
 
-    // ===================== DİNLEME (canlı veri) =====================
+    // ===================== CANLI VERİ DİNLEME =====================
 
-    /** Giriş yapılınca çağrılır. Üç koleksiyonu ve kullanıcının profil belgesini dinlemeye başlar. */
+    /** Kullanıcı giriş yapınca çağrılıyor. Üç koleksiyonu ve kullanıcının profil belgesini dinlemeye başlıyor. */
     fun start(userId: String) {
-        if (listeningUserId == userId) return    // zaten bu kullanıcı için dinliyoruz
-        stop()
+        if (listeningUserId == userId) return    // bu kullanıcıyı zaten dinliyoruz, tekrar başlatmaya gerek yok
+        stop()                                   // başka bir kullanıcının dinlemesi açık kaldıysa kapat
         listeningUserId = userId
 
         // 1) Mekanlar
         registrations += db.collection(PLACES).addSnapshotListener { snapshot, _ ->
-            if (snapshot == null) return@addSnapshotListener   // hata olduysa eldeki listeyle devam
+            if (snapshot == null) return@addSnapshotListener   // hata olduysa elimizdeki listeyle devam ediyoruz
             places.clear()
+            // Her belgeyi Place'e çeviriyoruz, bozuk belgeler (null dönenler) listeye girmiyor
             snapshot.documents.mapNotNullTo(places) { it.toPlace() }
             places.sortWith { a, b -> turkishCollator.compare(a.name, b.name) }
             isLoaded = true
             notifyListeners()
         }
 
-        // 2) Yorumlar (en yeni en üstte)
+        // 2) Yorumlar, en yenisi en üstte olacak şekilde
         registrations += db.collection(REVIEWS).addSnapshotListener { snapshot, _ ->
             if (snapshot == null) return@addSnapshotListener
             reviews.clear()
@@ -107,7 +110,7 @@ class PlaceLab private constructor() {
             notifyListeners()
         }
 
-        // 3) Sadece bu kullanıcının favorileri (whereEqualTo = SQL'deki WHERE)
+        // 3) Favoriler. Herkesin favorisini değil, sadece bu kullanıcınınkileri istiyoruz (whereEqualTo).
         registrations += db.collection(FAVORITES)
             .whereEqualTo(Fields.USER_ID, userId)
             .addSnapshotListener { snapshot, _ ->
@@ -119,7 +122,7 @@ class PlaceLab private constructor() {
                 notifyListeners()
             }
 
-        // 4) Bu kullanıcının profil belgesi (tek bir belgeyi de koleksiyon gibi dinleyebiliyoruz)
+        // 4) Kullanıcının profil belgesi. Tek bir belgeyi de koleksiyon gibi dinleyebiliyoruz.
         registrations += db.collection(USERS).document(userId).addSnapshotListener { snapshot, _ ->
             if (snapshot == null) return@addSnapshotListener
             profile = snapshot.toUserProfile()
@@ -127,7 +130,7 @@ class PlaceLab private constructor() {
         }
     }
 
-    /** Çıkış yapılınca dinlemeyi durdurur ve bellekteki verileri temizler. */
+    /** Çıkış yapılınca dinlemeleri durdurup bellekteki bütün verileri temizliyor. */
     fun stop() {
         registrations.forEach { it.remove() }
         registrations.clear()
@@ -147,17 +150,19 @@ class PlaceLab private constructor() {
         listeners -= listener
     }
 
+    /** Veri değişti, kayıtlı bütün ekranlara haber ver. */
     private fun notifyListeners() {
-        // Kopya üzerinde dönüyoruz: bir ekran bu sırada kendini listeden çıkarırsa hata olmasın
+        // Listenin bir kopyası üzerinde dönüyoruz. Bir ekran haber alınca kendini listeden çıkarırsa
+        // asıl liste dönerken değişmiş olur ve hata verir.
         listeners.toList().forEach { it.onDataChanged() }
     }
 
-    // ===================== KULLANICILAR (Firebase Authentication) =====================
+    // ===================== GİRİŞ / KAYIT (Firebase Authentication) =====================
 
     /**
-     * Giriş. Firebase'in cevabı internetten geldiği için sonucu hemen döndüremiyoruz,
-     * cevap gelince onResult fonksiyonunu çağırıyoruz (callback).
-     * Başarılıysa user dolu errorMessage null, başarısızsa tersi.
+     * Giriş yapıyor. Firebase'in cevabı internetten geldiği için sonucu return ile hemen döndüremiyoruz.
+     * Onun yerine cevap gelince onResult fonksiyonunu çağırıyoruz (callback).
+     * Giriş başarılıysa user dolu ve errorMessage null geliyor, başarısızsa tam tersi.
      */
     fun login(username: String, password: String, onResult: (user: User?, errorMessage: Int?) -> Unit) {
         auth.signInWithEmailAndPassword(toEmail(username), password)
@@ -165,19 +170,19 @@ class PlaceLab private constructor() {
             .addOnFailureListener { error -> onResult(null, errorMessageFor(error)) }
     }
 
-    /** Kayıt. Kullanıcı adı alınmışsa Firebase FirebaseAuthUserCollisionException hatası verir. */
+    /** Yeni hesap açıyor. Kullanıcı adı başkası tarafından alınmışsa Firebase hata veriyor. */
     fun register(username: String, password: String, onResult: (user: User?, errorMessage: Int?) -> Unit) {
         auth.createUserWithEmailAndPassword(toEmail(username), password)
             .addOnSuccessListener { result ->
                 val user = result.user?.toAppUser()
-                // Kullanıcı adını Firestore'a da yazıyoruz ki konsolda kullanıcılar görünsün
+                // Kullanıcı adını Firestore'a da yazıyoruz, users/{uid} belgesi bu şekilde oluşuyor
                 user?.let { db.collection(USERS).document(it.id).set(mapOf(Fields.USERNAME to it.username)) }
                 onResult(user, null)
             }
             .addOnFailureListener { error -> onResult(null, errorMessageFor(error)) }
     }
 
-    /** Daha önce giriş yapılmışsa (Firebase oturumu hatırlar) o kullanıcıyı, yoksa null döner. */
+    /** Daha önce giriş yapılmışsa (Firebase oturumu hatırlıyor) o kullanıcıyı, yapılmamışsa null döndürüyor. */
     fun getSignedInUser(): User? = auth.currentUser?.toAppUser()
 
     fun logout() {
@@ -185,7 +190,7 @@ class PlaceLab private constructor() {
         stop()
     }
 
-    /** Firebase'in hata türüne göre kullanıcıya gösterilecek mesaj. */
+    /** Firebase'in verdiği hatanın türüne bakıp kullanıcıya gösterilecek Türkçe mesajı seçiyor. */
     @StringRes
     private fun errorMessageFor(error: Exception): Int = when (error) {
         is FirebaseAuthUserCollisionException -> R.string.auth_username_taken
@@ -195,13 +200,14 @@ class PlaceLab private constructor() {
         else -> R.string.auth_error_generic
     }
 
+    // Firebase'in kullanıcısını bizim User sınıfımıza çeviriyor. Kullanıcı adı e-postanın @'ten önceki kısmı.
     private fun FirebaseUser.toAppUser() = User(id = uid, username = email.orEmpty().substringBefore("@"))
 
     // ===================== PROFİL =====================
 
     /**
-     * Profili kaydeder. SetOptions.merge(): belgedeki diğer alanlara (kullanıcı adı) dokunmadan
-     * sadece verdiğimiz alanları günceller. merge olmasaydı set() kullanıcı adını silerdi.
+     * Profili kaydediyor. SetOptions.merge() kullanınca belgedeki diğer alanlara (kullanıcı adı) dokunulmuyor,
+     * sadece verdiğimiz alanlar güncelleniyor. merge olmasaydı set() bütün belgeyi değiştirip kullanıcı adını silerdi.
      */
     fun updateProfile(userId: String, newProfile: UserProfile) {
         db.collection(USERS).document(userId).set(newProfile.toMap(), SetOptions.merge())
@@ -211,30 +217,31 @@ class PlaceLab private constructor() {
 
     /**
      * Haritada gösterilecek mekanlar.
-     * @param category null ise bütün kategoriler gelir
-     * @param query    arama çubuğuna yazılan metin, boşsa filtrelenmez
+     * @param category null ise bütün kategoriler geliyor
+     * @param query    arama çubuğuna yazılan metin, boşsa isme göre filtrelemiyoruz
      */
     fun getPlaces(category: Category? = null, query: String = ""): List<Place> {
         val text = query.trim()
-        // Hafta 7 - Lesson 2: List filters
+        // filter ile sadece iki koşula da uyan mekanları alıyoruz. Aramada büyük/küçük harf fark etmiyor.
         return places.filter { place ->
             (category == null || place.category == category) &&
                 (text.isEmpty() || place.name.contains(text, ignoreCase = true))
         }
     }
 
+    /** Id'si verilen mekan. Bulunamazsa (ör. silinmişse) null. */
     fun getPlace(id: UUID): Place? = places.find { it.id == id }
 
-    /** Kullanıcının kendi eklediği mekanlar (Kaydedilenler ekranındaki "Eklediklerim" listesi). */
+    /** Kullanıcının kendi eklediği mekanlar (Profil ekranındaki "Eklediğim Mekanlar" listesi). */
     fun getPlacesByOwner(userId: String): List<Place> = places.filter { it.ownerId == userId }
 
     /** Giriş yapan kullanıcının favoriye aldığı mekanlar. */
     fun getFavoritePlaces(): List<Place> = places.filter { it.id in favoriteIds }
 
     /**
-     * Mekanı ekler ya da (aynı id ile) günceller. set() belge yoksa oluşturur, varsa üzerine yazar.
-     * Firestore yazmayı önce telefondaki kopyaya yapar, bu yüzden dinleyiciler hemen haber alır
-     * ve ekran internetten cevap beklemeden güncellenir.
+     * Mekanı ekliyor ya da aynı id'yle tekrar çağrılırsa güncelliyor. set() belge yoksa oluşturuyor, varsa üzerine yazıyor.
+     * Firestore yazma işlemini önce telefondaki kopyaya yapıyor, bu yüzden dinleyiciler hemen haber alıyor
+     * ve ekran internetten cevap beklemeden güncelleniyor.
      */
     fun addPlace(place: Place) {
         db.collection(PLACES).document(place.id.toString()).set(place.toMap())
@@ -242,9 +249,9 @@ class PlaceLab private constructor() {
 
     fun updatePlace(place: Place) = addPlace(place)
 
-    /** Mekanı, ona ait yorumları ve favori kayıtlarını siler. */
+    /** Mekanı, o mekana yazılmış yorumları ve o mekanın favori kayıtlarını siliyor. */
     fun deletePlace(placeId: UUID) {
-        // Batch: birden fazla silme işlemini tek seferde, hep birlikte yapar
+        // Batch: birden fazla işlemi tek seferde yapıyor. Ya hepsi oluyor ya hiçbiri, yarım kalmıyor.
         val batch = db.batch()
         batch.delete(db.collection(PLACES).document(placeId.toString()))
         reviews.filter { it.placeId == placeId }.forEach {
@@ -252,7 +259,8 @@ class PlaceLab private constructor() {
         }
         batch.commit()
 
-        // Bu mekanı favorileyen bütün kullanıcıların favori kayıtları
+        // Bu mekanı favorisine eklemiş bütün kullanıcıların favori kayıtlarını bulup siliyoruz.
+        // Başkalarının favorilerini bellekte tutmadığımız için önce Firestore'dan arıyoruz.
         db.collection(FAVORITES).whereEqualTo(Fields.PLACE_ID, placeId.toString()).get()
             .addOnSuccessListener { snapshot -> snapshot.documents.forEach { it.reference.delete() } }
     }
@@ -262,21 +270,21 @@ class PlaceLab private constructor() {
     /** Bir mekanın yorumları, en yenisi en üstte. */
     fun getReviews(placeId: UUID): List<Review> = reviews.filter { it.placeId == placeId }
 
-    /** Kullanıcının yazdığı yorumlar (Profil ekranındaki sayı için). */
+    /** Kullanıcının yazdığı bütün yorumlar (Profil ekranındaki "Yorumlarım" sekmesi ve yorum sayısı için). */
     fun getReviewsByUser(userId: String): List<Review> = reviews.filter { it.userId == userId }
 
     fun addReview(review: Review) {
         db.collection(REVIEWS).document(review.id.toString()).set(review.toMap())
     }
 
-    /** Yorumu siler. Ortalama puan yorumlardan hesaplandığı için ayrıca güncellemeye gerek yok. */
+    /** Yorumu siliyor. Ortalama puanı her seferinde yorumlardan hesapladığımız için ayrıca güncellemiyoruz. */
     fun deleteReview(reviewId: UUID) {
         db.collection(REVIEWS).document(reviewId.toString()).delete()
     }
 
     /**
-     * Ortalama puan ve yorum sayısı. Hafta 7 - Lesson 3: Pair.
-     * Kullanımı: val (ortalama, sayi) = placeLab.getRatingSummary(id)
+     * Mekanın ortalama puanı ve yorum sayısı. İki değeri birlikte döndürmek için Pair kullandık.
+     * Çağıran yer ikisini tek satırda ayırabiliyor: val (ortalama, sayi) = placeLab.getRatingSummary(id)
      */
     fun getRatingSummary(placeId: UUID): Pair<Float, Int> {
         val placeReviews = getReviews(placeId)
@@ -288,8 +296,10 @@ class PlaceLab private constructor() {
 
     fun isFavorite(placeId: UUID): Boolean = placeId in favoriteIds
 
+    /** Mekanı favorilere ekliyor (favorite = true) ya da favorilerden çıkarıyor (false). */
     fun setFavorite(userId: String, placeId: UUID, favorite: Boolean) {
-        // Belge adı "kullanıcı_mekan" olduğu için aynı mekan iki kez favorilenemez
+        // Belgenin adı "kullanıcıId_mekanId". Böylece aynı kullanıcı aynı mekanı iki kere favorileyemiyor,
+        // silerken de belgeyi aramadan adından bulabiliyoruz.
         val document = db.collection(FAVORITES).document(favoriteDocumentId(userId, placeId))
         if (favorite) {
             document.set(mapOf(Fields.USER_ID to userId, Fields.PLACE_ID to placeId.toString()))
@@ -298,17 +308,18 @@ class PlaceLab private constructor() {
         }
     }
 
-    // Hafta 7 - Lesson 3: Companion object. Java'daki static alanların ve get() metodunun Kotlin karşılığı.
+    // companion object içindekiler sınıfa ait, nesne oluşturmadan PlaceLab.toEmail(...) gibi çağrılabiliyor
     companion object {
-        // Firestore koleksiyon adları (SQLite'taki tablo adlarının karşılığı)
+        // Firestore koleksiyonlarının adları
         const val USERS = "users"
         const val PLACES = "places"
         const val REVIEWS = "reviews"
         const val FAVORITES = "favorites"
 
         /**
-         * Firebase Authentication e-posta ile çalışıyor, uygulamamız ise kullanıcı adı istiyor.
-         * Bu yüzden kullanıcı adını arka planda sahte bir e-postaya çeviriyoruz: demo -> demo@sehirrehberi.app
+         * Firebase Authentication e-posta ve şifreyle çalışıyor, bizim uygulamamız ise kullanıcı adı istiyor.
+         * Bu yüzden kullanıcı adını arka planda e-posta gibi bir şeye çeviriyoruz: demo -> demo@sehirrehberi.app
+         * Kullanıcı bunu hiç görmüyor.
          */
         fun toEmail(username: String): String = "${username.lowercase()}@sehirrehberi.app"
 
@@ -316,7 +327,11 @@ class PlaceLab private constructor() {
 
         private var instance: PlaceLab? = null
 
-        /** context artık kullanılmıyor, ama ekranlardaki çağrılar SQLite zamanındaki gibi kalsın diye duruyor. */
+        /**
+         * Tek PlaceLab nesnesini döndürüyor, ilk çağrıldığında oluşturuyor.
+         * context parametresini aslında kullanmıyoruz ama ekranlardaki bütün çağrılar
+         * PlaceLab.get(context) şeklinde olduğu için parametreyi bıraktık.
+         */
         @Suppress("UNUSED_PARAMETER")
         fun get(context: Context): PlaceLab {
             if (instance == null) {

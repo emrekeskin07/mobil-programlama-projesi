@@ -9,28 +9,30 @@ import com.ege.sehirrehberi.data.Session
 import com.google.android.material.appbar.MaterialToolbar
 
 /**
- * Hafta 4: An abstract Activity class (SingleFragmentActivity).
+ * Tek bir fragment gösteren ekranların ortak Activity sınıfı.
  *
- * Projedeki ekranların çoğu aynı yapıda: bir Activity, içinde tek bir Fragment.
- * Fragment'ı FragmentManager'a ekleme kodu her Activity'de aynı olduğu için bu ortak sınıfa taşındı.
- * Alt sınıflar sadece createFragment() ile hangi fragment'ı göstereceğini söyler.
+ * Bizim ekranlarımızın çoğu aynı şekilde çalışıyor: bir Activity var ve içinde tek bir Fragment duruyor.
+ * Fragment'ı ekrana ekleme kodu her Activity'de aynı olacağı için bu kodu bir kere buraya yazdık.
+ * Diğer Activity'ler bu sınıftan türüyor ve sadece createFragment() ile hangi fragment'ı göstereceğini söylüyor.
+ * Sınıf abstract, çünkü kendi başına bir ekran değil, sadece diğer ekranlara temel oluyor.
  */
 abstract class SingleFragmentActivity : AppCompatActivity() {
 
-    /** Bu Activity'nin göstereceği fragment. */
+    /** Bu ekranda hangi fragment gösterilecek. Her alt sınıf kendisi yazıyor. */
     protected abstract fun createFragment(): Fragment
 
-    /** Giriş yapmadan açılabilen ekranlar (sadece AuthActivity) bunu false yapar. */
+    /** Giriş yapmadan açılabilen tek ekran giriş ekranı, o bunu false yapıyor. */
     protected open val requiresLogin: Boolean = true
 
-    /** Kendi toolbar'ı olan ekranlar (detay ekranı) ve toolbar istemeyenler (giriş) false yapar. */
+    /** Kendi toolbar'ı olan (detay) ya da toolbar istemeyen (giriş) ekranlar bunu false yapıyor. */
     protected open val showToolbar: Boolean = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Uygulama arka planda kapatılıp tekrar açılırsa Session boşalır. Firebase oturumu hatırlıyorsa
-        // restore() kullanıcıyı geri getirir; hatırlamıyorsa (çıkış yapılmışsa) giriş ekranına dön.
+        // Uygulama arka planda kapatılıp tekrar açılırsa Session'daki kullanıcı silinmiş oluyor.
+        // Firebase oturumu hâlâ hatırlıyorsa restore() kullanıcıyı geri getiriyor.
+        // Hatırlamıyorsa (kullanıcı çıkış yapmışsa) bu ekranı kapatıp giriş ekranına gidiyoruz.
         if (requiresLogin && !Session.restore(this)) {
             startActivity(AuthActivity.newIntent(this))
             finish()
@@ -39,7 +41,8 @@ abstract class SingleFragmentActivity : AppCompatActivity() {
 
         setContentView(R.layout.activity_fragment)
 
-        // Hafta 6: Toolbar. Tema NoActionBar olduğu için toolbar'ı layout'tan alıp ActionBar yapıyoruz.
+        // Temamız NoActionBar olduğu için üst çubuğu kendimiz layout'a koyduk.
+        // Burada onu bulup Activity'nin ActionBar'ı olarak ayarlıyoruz, menüler ve başlık orada görünüyor.
         val toolbar: MaterialToolbar = findViewById(R.id.toolbar)
         if (showToolbar) {
             setSupportActionBar(toolbar)
@@ -48,8 +51,9 @@ abstract class SingleFragmentActivity : AppCompatActivity() {
             toolbar.visibility = View.GONE
         }
 
-        // Ekran döndürüldüğünde FragmentManager fragment'ı zaten geri yükler.
-        // Bu yüzden önce var mı diye bakıyoruz, yoksa yenisini ekliyoruz (Hafta 4: fragment transactions).
+        // Ekran döndürülünce Activity baştan oluşuyor ama FragmentManager eski fragment'ı kendisi geri koyuyor.
+        // Bu yüzden önce container'da fragment var mı diye bakıyoruz, yoksa yenisini ekliyoruz.
+        // Böyle yapmasaydık döndürmede üst üste iki fragment olurdu.
         val fm = supportFragmentManager
         val fragment = fm.findFragmentById(R.id.fragment_container)
         if (fragment == null) {
@@ -59,7 +63,7 @@ abstract class SingleFragmentActivity : AppCompatActivity() {
         }
     }
 
-    /** Toolbar'daki geri okuna basınca bu ekranı kapat, bir önceki ekrana dön. */
+    /** Toolbar'daki geri okuna basılınca bu ekranı kapatıp bir önceki ekrana dönüyoruz. */
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true

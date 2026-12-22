@@ -20,18 +20,17 @@ import com.google.android.material.tabs.TabLayout
 import com.google.android.material.textfield.TextInputLayout
 
 /**
- * Giriş ve kayıt ekranı. Kullanıcılar Firebase Authentication'da tutuluyor.
+ * Giriş ve kayıt ekranı. Kullanıcıları Firebase Authentication'da tutuyoruz.
  *
- * Üstteki TabLayout ile "Giriş Yap" ve "Kayıt Ol" arasında geçiliyor. İkisi aynı formu kullanıyor,
- * kayıt modunda sadece "Şifre (tekrar)" alanı ekleniyor ve butonun yazısı değişiyor.
+ * Üstteki sekmelerle (TabLayout) "Giriş Yap" ile "Kayıt Ol" arasında geçiliyor. İkisi de aynı formu kullanıyor,
+ * kayıt sekmesinde sadece "Şifre (tekrar)" alanı çıkıyor ve butonun yazısı değişiyor.
  *
- * Ekran döndürülünce yazılan kullanıcı adı silinmez: EditText'lerin id'si olduğu için
- * Android yazıyı kendisi saklayıp geri yükler (Hafta 2: rotation and saving state).
- * Hangi sekmede olduğumuzu ise onSaveInstanceState ile biz saklıyoruz.
+ * Ekran döndürülünce yazılan kullanıcı adı silinmiyor: EditText'lerin id'si olduğu için Android
+ * içlerindeki yazıyı kendisi saklayıp geri koyuyor. Hangi sekmede olduğumuzu ise onSaveInstanceState ile biz saklıyoruz.
  */
 class AuthFragment : Fragment() {
 
-    // Hafta 7 - Lesson 4: lateinit. View'lar onCreateView'da bulunacak, o zamana kadar boş.
+    // View'ları onCreateView'da bulacağız, o zamana kadar değerleri yok. lateinit ile "sonra dolduracağım" diyoruz.
     private lateinit var tabs: TabLayout
     private lateinit var usernameLayout: TextInputLayout
     private lateinit var usernameField: EditText
@@ -43,7 +42,7 @@ class AuthFragment : Fragment() {
     private lateinit var progress: LinearProgressIndicator
     private lateinit var statusText: TextView
 
-    /** false: Giriş Yap sekmesi, true: Kayıt Ol sekmesi */
+    /** false: Giriş Yap sekmesindeyiz, true: Kayıt Ol sekmesindeyiz */
     private var isRegisterMode = false
 
     override fun onCreateView(
@@ -51,7 +50,7 @@ class AuthFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        // Hafta 4: Fragment'ın görünümü onCreateView içinde inflate edilir
+        // Ekranın tasarımını XML'den oluşturuyoruz
         val view = inflater.inflate(R.layout.fragment_auth, container, false)
 
         tabs = view.findViewById(R.id.auth_tabs)
@@ -65,11 +64,12 @@ class AuthFragment : Fragment() {
         progress = view.findViewById(R.id.auth_progress)
         statusText = view.findViewById(R.id.auth_status_text)
 
+        // Ekran döndüyse önceki sekmeyi geri seçiyoruz, ilk açılışsa Giriş Yap sekmesi
         isRegisterMode = savedInstanceState?.getBoolean(KEY_REGISTER_MODE) ?: false
         tabs.getTabAt(if (isRegisterMode) 1 else 0)?.select()
         updateMode()
 
-        // Sekme değişince formu güncelle
+        // Sekme değişince formu ona göre güncelliyoruz
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) {
                 isRegisterMode = tab.position == 1
@@ -79,14 +79,15 @@ class AuthFragment : Fragment() {
             override fun onTabReselected(tab: TabLayout.Tab) {}
         })
 
-        // Hafta 7 - Lesson 4: View.OnClickListener, lambda olarak (SAM)
+        // Butonun yaptığı iş hangi sekmede olduğumuza bağlı
         submitButton.setOnClickListener { if (isRegisterMode) register() else login() }
 
         if (Session.restore(requireContext())) {
-            // Daha önce giriş yapılmış ve çıkış yapılmamış: şifre sormadan ana ekrana geç
+            // Kullanıcı daha önce giriş yapmış ve çıkış yapmamış: şifre sormadan ana ekrana geçiyoruz
             openMain()
         } else {
-            // İlk açılışta hazır veriler Firestore'a yükleniyor. Bitene kadar buton kapalı.
+            // Uygulama ilk kez açılıyorsa hazır veriler Firestore'a yükleniyor.
+            // Yükleme bitene kadar butonu kapatıp "Hazır veriler yükleniyor" yazıyoruz.
             setLoading(true, R.string.seeding_data)
             SeedData.seedIfNeeded(requireContext()) {
                 if (isAdded) setLoading(false)
@@ -96,13 +97,14 @@ class AuthFragment : Fragment() {
         return view
     }
 
-    /** Kayıt modunda "Şifre (tekrar)" alanını göster, buton yazısını değiştir. */
+    /** Kayıt sekmesinde "Şifre (tekrar)" alanını gösteriyor ve butonun yazısını değiştiriyor. */
     private fun updateMode() {
         passwordConfirmLayout.visibility = if (isRegisterMode) View.VISIBLE else View.GONE
         submitButton.setText(if (isRegisterMode) R.string.register_button else R.string.login_button)
         clearErrors()
     }
 
+    /** Alanların altındaki kırmızı hata yazılarını temizliyor. */
     private fun clearErrors() {
         usernameLayout.error = null
         passwordLayout.error = null
@@ -118,10 +120,11 @@ class AuthFragment : Fragment() {
             return
         }
 
-        // İstek internete gidiyor; cevap gelene kadar butona iki kez basılmasın
+        // İstek internet üzerinden Firebase'e gidiyor. Cevap gelene kadar butonu kapatıyoruz ki iki kere basılmasın.
         setLoading(true)
         PlaceLab.get(requireContext()).login(username, password) { user, errorMessage ->
-            if (!isAdded) return@login      // cevap gelene kadar ekrandan çıkılmış olabilir
+            // Cevap gelene kadar kullanıcı ekrandan çıkmış olabilir, o zaman hiçbir şey yapmıyoruz
+            if (!isAdded) return@login
             setLoading(false)
             if (user == null) {
                 toast(errorMessage ?: R.string.auth_error_generic)
@@ -137,9 +140,10 @@ class AuthFragment : Fragment() {
         val username = usernameField.text.toString().trim()
         val password = passwordField.text.toString()
 
-        // Hatalar TextInputLayout'un altında kırmızı yazıyla gösteriliyor
+        // Hataları ilgili alanın altında kırmızı yazıyla gösteriyoruz (TextInputLayout.error)
         if (!USERNAME_PATTERN.matches(username)) {
-            // Kullanıcı adı e-posta adresine çevrildiği için sadece harf, rakam, nokta ve alt çizgi olabilir
+            // Kullanıcı adını arka planda e-posta adresine çevirdiğimiz için içinde sadece
+            // harf, rakam, nokta ve alt çizgi olabiliyor
             usernameLayout.error = getString(R.string.auth_username_invalid)
             return
         }
@@ -157,6 +161,7 @@ class AuthFragment : Fragment() {
             if (!isAdded) return@register
             setLoading(false)
             if (user == null) {
+                // Ör. kullanıcı adı alınmışsa ya da internet yoksa
                 toast(errorMessage ?: R.string.auth_error_generic)
             } else {
                 toast(R.string.auth_register_success)
@@ -166,20 +171,21 @@ class AuthFragment : Fragment() {
         }
     }
 
-    /** Yükleniyor çubuğunu gösterir/gizler ve bu sırada butonu kapatır. */
+    /** Yükleniyor çubuğunu gösterip gizliyor. Yükleme sürerken butona basılamıyor. */
     private fun setLoading(loading: Boolean, statusRes: Int = R.string.demo_account_hint) {
         submitButton.isEnabled = !loading
         progress.visibility = if (loading) View.VISIBLE else View.INVISIBLE
         statusText.setText(if (loading) statusRes else R.string.demo_account_hint)
     }
 
-    /** Ana ekrana (harita) geçer. */
+    /** Ana ekrana (harita) geçiyor. */
     private fun openMain() {
         startActivity(MainActivity.newIntent(requireContext()))
-        // Giriş ekranını kapatıyoruz ki haritadayken geri tuşuna basınca tekrar buraya gelinmesin
+        // Giriş ekranını kapatıyoruz ki haritadayken geri tuşuna basınca tekrar buraya dönülmesin
         requireActivity().finish()
     }
 
+    /** Ekran döndürülmeden önce hangi sekmede olduğumuzu kaydediyoruz. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_REGISTER_MODE, isRegisterMode)
@@ -187,7 +193,8 @@ class AuthFragment : Fragment() {
 
     companion object {
         private const val KEY_REGISTER_MODE = "register_mode"
-        private const val MIN_PASSWORD_LENGTH = 6   // Firebase'in alt sınırı
+        private const val MIN_PASSWORD_LENGTH = 6   // Firebase şifrenin en az 6 karakter olmasını istiyor
+        // Kullanıcı adı kuralı: 3-20 karakter, sadece harf, rakam, nokta ve alt çizgi
         private val USERNAME_PATTERN = Regex("[a-zA-Z0-9._]{3,20}")
     }
 }

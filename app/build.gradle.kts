@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "com.ege.sehirrehberi"
-        // Hafta 7 - Lesson 4: minSdk, targetSdk ve compileSdk
+        // minSdk 24: uygulama Android 7.0 ve üstünde çalışıyor. targetSdk: test ettiğimiz sürüm
         minSdk = 24
         targetSdk = 34
         versionCode = 1
@@ -47,20 +47,20 @@ android {
     }
 }
 
-// Hafta 4: Adding dependencies. Derste kullanılan kütüphaneler + harita için Google Play Services
+// Uygulamanın kullandığı kütüphaneler: AndroidX, Material, Google Maps/konum ve Firebase
 dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.appcompat:appcompat:1.7.0")          // AppCompatActivity, AlertDialog, Toolbar
     implementation("androidx.fragment:fragment-ktx:1.8.5")        // Fragment, DialogFragment, FragmentManager
     implementation("androidx.recyclerview:recyclerview:1.3.2")    // RecyclerView, Adapter, ViewHolder
-    implementation("androidx.viewpager2:viewpager2:1.1.0")        // Hafta 5: ViewPager (detaydaki fotoğraf galerisi)
+    implementation("androidx.viewpager2:viewpager2:1.1.0")        // ViewPager2: detaydaki kaydırmalı fotoğraf galerisi
     implementation("androidx.constraintlayout:constraintlayout:2.2.0")
 
     // Material Design 3 widget'ları: MaterialButton, TextInputLayout, Chip, BottomNavigationView,
     // BottomSheet, FloatingActionButton, CollapsingToolbarLayout, Slider, MaterialSwitch, MaterialCardView ...
     implementation("com.google.android.material:material:1.12.0")
 
-    // Proje şartı: Google Maps SDK ve GPS (slaytlarda yok, proje dokümanı zorunlu tutuyor)
+    // Google Maps SDK (harita) ve Play Services Location (GPS ile konum bulma)
     implementation("com.google.android.gms:play-services-maps:19.0.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
 

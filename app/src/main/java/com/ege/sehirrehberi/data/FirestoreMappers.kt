@@ -8,15 +8,15 @@ import com.google.firebase.firestore.DocumentSnapshot
 import java.util.UUID
 
 /*
- * Kotlin nesnelerini Firestore belgelerine, Firestore belgelerini Kotlin nesnelerine çeviren fonksiyonlar.
+ * Kotlin nesnelerimizi Firestore belgesine, Firestore belgelerini de tekrar nesneye çeviren fonksiyonlar.
  *
- * SQLite'taki ContentValues (nesne -> satır) ve CursorWrapper (satır -> nesne) sınıflarının
- * Firestore'daki karşılığı. Firestore bir belgeyi "alan adı -> değer" şeklinde bir Map olarak saklar.
- *
- * Hafta 7 - Lesson 3: Extension functions. Place sınıfına toMap() fonksiyonu eklemiş gibi kullanıyoruz.
+ * Firestore bir belgeyi "alan adı -> değer" şeklinde bir Map olarak saklıyor.
+ * Kaydederken nesneyi Map'e çeviriyoruz (toMap), okurken de belgeden alanları tek tek alıp nesne oluşturuyoruz.
+ * Bu fonksiyonları extension function olarak yazdık, bu sayede place.toMap() ya da document.toPlace()
+ * diye sanki o sınıfın kendi fonksiyonuymuş gibi çağırabiliyoruz.
  */
 
-// ---------- Firestore'daki alan adları (SQLite'taki sütun adlarının karşılığı) ----------
+// Firestore'daki alan adları. Her yerde aynı ismi kullanmak ve yazım hatası yapmamak için sabit olarak tuttuk.
 object Fields {
     const val NAME = "name"
     const val CATEGORY = "category"
@@ -25,8 +25,8 @@ object Fields {
     const val OPENING_HOURS = "openingHours"
     const val LATITUDE = "latitude"
     const val LONGITUDE = "longitude"
-    const val PHOTO = "photo"     // eski belgelerdeki tek fotoğraf (profilde hâlâ kullanılıyor)
-    const val PHOTOS = "photos"   // mekan fotoğrafları listesi
+    const val PHOTO = "photo"     // profil fotoğrafı, eski mekan belgelerinde de tek fotoğraf bu alandaydı
+    const val PHOTOS = "photos"   // mekan fotoğraflarının listesi
     const val EVENT_DATE = "eventDate"
     const val OWNER_ID = "ownerId"
 
@@ -46,15 +46,16 @@ object Fields {
 
 // ---------------------------- PROFİL ----------------------------
 
+/** Profili Firestore'a yazılacak hale getiriyor. */
 fun UserProfile.toMap(): Map<String, Any?> = mapOf(
     Fields.FIRST_NAME to firstName,
     Fields.LAST_NAME to lastName,
-    Fields.AGE to age,                  // Firestore tam sayıları Long olarak saklar
+    Fields.AGE to age,                  // Firestore tam sayıları Long olarak saklıyor, okurken Int'e çeviriyoruz
     Fields.BIO to bio,
     Fields.PHOTO to photo
 )
 
-/** users/{uid} belgesinden profil. Alan yoksa (profil hiç düzenlenmemişse) boş değerler gelir. */
+/** users/{uid} belgesinden profili oluşturuyor. Kullanıcı profilini hiç düzenlemediyse alanlar boş geliyor. */
 fun DocumentSnapshot.toUserProfile(): UserProfile = UserProfile(
     firstName = getString(Fields.FIRST_NAME).orEmpty(),
     lastName = getString(Fields.LAST_NAME).orEmpty(),
@@ -65,20 +66,24 @@ fun DocumentSnapshot.toUserProfile(): UserProfile = UserProfile(
 
 // ---------------------------- MEKAN ----------------------------
 
+/** Mekanı Firestore'a yazılacak hale getiriyor. Id'yi buraya koymuyoruz çünkü belgenin adı zaten id. */
 fun Place.toMap(): Map<String, Any?> = mapOf(
     Fields.NAME to name,
-    Fields.CATEGORY to category.name,   // enum'u ismiyle saklıyoruz: "KAFE", "KONSER" ...
+    Fields.CATEGORY to category.name,   // enum'u adıyla saklıyoruz: "KAFE", "KONSER" gibi
     Fields.DESCRIPTION to description,
     Fields.ADDRESS to address,
     Fields.OPENING_HOURS to openingHours,
     Fields.LATITUDE to latitude,
     Fields.LONGITUDE to longitude,
-    Fields.PHOTOS to photos,            // Firestore listeleri "array" olarak saklar
+    Fields.PHOTOS to photos,            // liste Firestore'da "array" olarak duruyor
     Fields.EVENT_DATE to eventDate,
     Fields.OWNER_ID to ownerId
 )
 
-/** Belge bozuksa (ör. elle yanlış girilmiş) null döner, uygulama çökmez. */
+/**
+ * Belgeden mekanı oluşturuyor. Belge bozuksa (ör. konsoldan elle yanlış bir şey girildiyse)
+ * uygulama çökmesin diye null döndürüyoruz, o mekan listede görünmüyor.
+ */
 fun DocumentSnapshot.toPlace(): Place? = try {
     Place(
         id = UUID.fromString(id),       // belgenin adı mekanın id'si
@@ -93,13 +98,14 @@ fun DocumentSnapshot.toPlace(): Place? = try {
         eventDate = getLong(Fields.EVENT_DATE),
         ownerId = getString(Fields.OWNER_ID)
     )
-} catch (e: IllegalArgumentException) {   // id UUID değilse ya da kategori adı tanınmıyorsa
+} catch (e: IllegalArgumentException) {   // id UUID değilse ya da kategori adı tanınmıyorsa buraya düşüyor
     null
 }
 
 /**
- * Mekanın fotoğrafları. Galeri eklenmeden önce kaydedilen belgelerde liste yok, tek bir "photo" alanı var;
- * onları da tek fotoğraflı liste olarak okuyoruz. Mekan bir kez düzenlenince yeni biçimde kaydedilir.
+ * Mekanın fotoğraflarını okuyor. Galeriyi eklemeden önce her mekanda tek fotoğraf vardı ve "photo" alanında
+ * duruyordu. Hazır mekanlar hâlâ öyle kayıtlı. "photos" listesi yoksa o eski alanı okuyup
+ * tek elemanlı bir liste yapıyoruz. Mekan bir kere düzenlenince yeni şekilde (liste olarak) kaydediliyor.
  */
 private fun DocumentSnapshot.readPhotos(): List<String> {
     val list = get(Fields.PHOTOS) as? List<*>
@@ -108,15 +114,17 @@ private fun DocumentSnapshot.readPhotos(): List<String> {
 
 // ---------------------------- YORUM ----------------------------
 
+/** Yorumu Firestore'a yazılacak hale getiriyor. */
 fun Review.toMap(): Map<String, Any?> = mapOf(
     Fields.PLACE_ID to placeId.toString(),
     Fields.USER_ID to userId,
     Fields.USERNAME to username,
-    Fields.RATING to rating.toDouble(),     // Firestore ondalıklı sayıları Double olarak saklar
+    Fields.RATING to rating.toDouble(),     // Firestore ondalıklı sayıları Double olarak saklıyor
     Fields.TEXT to text,
     Fields.DATE to date
 )
 
+/** Belgeden yorumu oluşturuyor. Belge bozuksa null döndürüyor, o yorum listede görünmüyor. */
 fun DocumentSnapshot.toReview(): Review? = try {
     Review(
         id = UUID.fromString(id),

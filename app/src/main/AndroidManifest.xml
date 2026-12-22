@@ -3,7 +3,7 @@
 
     <!-- Harita kutucuklarını indirmek ve Firebase'e bağlanmak için internet -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- GPS ile konum bulma (proje şartı) -->
+    <!-- GPS ile kullanıcının konumunu bulmak için gereken izinler -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
@@ -20,7 +20,7 @@
             android:name="com.google.android.geo.API_KEY"
             android:value="${MAPS_API_KEY}" />
 
-        <!-- 1. ekran: Giriş / Kayıt. Uygulama buradan açılır (MAIN + LAUNCHER, Hafta 10) -->
+        <!-- 1. ekran: Giriş / Kayıt. Uygulama buradan açılır (MAIN + LAUNCHER intent filtresi sayesinde) -->
         <activity
             android:name=".auth.AuthActivity"
             android:exported="true">

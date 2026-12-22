@@ -1,13 +1,13 @@
 package com.ege.sehirrehberi.model
 
 /**
- * Uygulamaya giriş yapmış kullanıcı. Hafta 7 - Lesson 3: Data class.
+ * Uygulamaya giriş yapmış kullanıcı.
  *
- * id      : Firebase Authentication'ın kullanıcıya verdiği benzersiz kimlik (uid)
- * username: ekranda görünen kullanıcı adı
+ * id      : Firebase Authentication'ın her kullanıcıya verdiği benzersiz kimlik (uid)
+ * username: ekranda gösterdiğimiz kullanıcı adı
  *
- * Şifre burada tutulmuyor. Şifreyi Firebase Authentication güvenli şekilde (hash'leyerek) saklıyor,
- * biz şifreyi hiçbir zaman kendi veritabanımıza yazmıyoruz.
+ * Şifreyi burada tutmuyoruz. Şifreyi Firebase Authentication kendisi güvenli şekilde saklıyor,
+ * biz hiçbir yere şifre yazmıyoruz.
  */
 data class User(
     val id: String,

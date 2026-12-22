@@ -3,16 +3,17 @@ package com.ege.sehirrehberi.model
 import java.util.Calendar
 import java.util.UUID
 
-// Bir mekana eklenebilecek en fazla fotoğraf. Fotoğraflar belgenin içinde durduğu için
-// Firestore'un 1 MB belge sınırını aşmamak gerekiyor (bkz. PhotoUtils). firestore.rules'ta da aynı sınır var.
+// Bir mekana en fazla kaç fotoğraf eklenebileceği. Fotoğrafları mekan belgesinin içine yazdığımız için
+// Firestore'un "bir belge en fazla 1 MB olabilir" sınırını aşmamamız gerekiyor. 4 fotoğraf bu sınırın
+// rahatça altında kalıyor. Aynı sınırı firestore.rules dosyasında sunucu tarafında da kontrol ediyoruz.
 const val MAX_PLACE_PHOTOS = 4
 
 /**
- * Haritada gösterilen mekan ya da etkinlik. Hafta 2'deki MVC yapısında "Model" katmanı.
- * CriminalIntent'teki Crime sınıfının bu projedeki karşılığı.
+ * Haritada gösterdiğimiz bir mekan ya da etkinlik.
  *
- * Firestore'da "places" koleksiyonunda, belge adı id olacak şekilde saklanır.
- * Ortalama puan burada tutulmuyor, yorumlardan hesaplanıyor (PlaceLab.getRatingSummary).
+ * Firestore'da "places" koleksiyonunda duruyor, belgenin adı mekanın id'si.
+ * Ortalama puanı burada tutmuyoruz. Puanı her seferinde yorumlardan hesaplıyoruz
+ * (PlaceLab.getRatingSummary), böylece yorum eklenince ya da silinince ayrıca güncellemek gerekmiyor.
  */
 data class Place(
     val id: UUID = UUID.randomUUID(),
@@ -23,35 +24,39 @@ data class Place(
     var openingHours: String = "",
     var latitude: Double = 0.0,
     var longitude: Double = 0.0,
-    var photos: List<String> = emptyList(),  // küçültülmüş fotoğrafların Base64 metinleri, ilki kapak (bkz. PhotoUtils)
-    var eventDate: Long? = null,    // sadece konser/sergi için, milisaniye cinsinden tarih
-    var ownerId: String? = null     // mekanı ekleyen kullanıcının id'si (Firebase uid)
+    var photos: List<String> = emptyList(),  // fotoğrafların Base64 metinleri, listedeki ilk fotoğraf kapak fotoğrafı
+    var eventDate: Long? = null,    // sadece konser ve sergide var, milisaniye cinsinden tarih
+    var ownerId: String? = null     // mekanı ekleyen kullanıcının Firebase uid'si
 ) {
 
-    /** Kapak fotoğrafı: listelerde, haritadaki kartta ve küçük resimlerde gösterilen ilk fotoğraf. */
+    /** Kapak fotoğrafı. Listelerde, haritadaki kartta ve küçük resimlerde sadece bunu gösteriyoruz. */
     val photo: String?
         get() = photos.firstOrNull()
 
     /**
-     * Mekan şu an açık mı? Çalışma saatleri "09:00 - 22:00" biçiminde olmalı.
-     * Etkinliklerin saati tek olduğu için ("20:00") ya da biçim tanınmazsa null döner (bilinmiyor).
-     * Gece yarısını geçen saatler de doğru hesaplanır: "18:00 - 02:00" gibi.
+     * Mekan şu an açık mı diye bakıyor. Çalışma saatlerinin "09:00 - 22:00" gibi yazılmış olması lazım.
+     * Etkinliklerde tek bir saat yazıyor ("20:00"), saat anlaşılmıyorsa da null döndürüyoruz,
+     * yani "bilmiyoruz" demek. Ekranda null gelince açık/kapalı yazısını hiç göstermiyoruz.
      */
     fun isOpenNow(now: Calendar = Calendar.getInstance()): Boolean? {
         val parts = openingHours.split("-").map { it.trim() }
         if (parts.size != 2) return null
         val open = toMinutes(parts[0]) ?: return null
         val close = toMinutes(parts[1]) ?: return null
+        // Şu anki saati de dakikaya çeviriyoruz ki üç sayıyı kolayca karşılaştırabilelim
         val current = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE)
 
         return if (close > open) {
-            current in open until close                 // örn. 09:00 - 22:00
+            // Normal durum, aynı gün içinde açılıp kapanıyor (09:00 - 22:00)
+            current in open until close
         } else {
-            current >= open || current < close          // örn. 18:00 - 02:00 ya da 09:00 - 00:00
+            // Kapanış saati açılıştan küçükse gece yarısını geçiyor demektir (18:00 - 02:00).
+            // O zaman açılıştan sonra ya da kapanıştan önceyse açık sayıyoruz.
+            current >= open || current < close
         }
     }
 
-    /** "09:30" -> 570 (gece yarısından beri geçen dakika). Biçim yanlışsa null. */
+    /** "09:30" gibi bir saati gece yarısından itibaren geçen dakikaya çeviriyor (570). Yanlış yazılmışsa null. */
     private fun toMinutes(time: String): Int? {
         val pieces = time.split(":")
         if (pieces.size != 2) return null

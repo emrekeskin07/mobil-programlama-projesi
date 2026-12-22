@@ -2,7 +2,7 @@
 <!--
     3. ekran: Mekan detay.
     CollapsingToolbarLayout: üstteki fotoğraf galerisi, aşağı kaydırınca küçülüp toolbar'a dönüşür.
-    Galeri ViewPager2 (Hafta 5: ViewPager): fotoğraflar arasında sağa sola kaydırılarak geçiliyor.
+    Galeri bir ViewPager2: fotoğraflar arasında sağa sola kaydırılarak geçiliyor.
     Widget'lar: CoordinatorLayout, AppBarLayout, CollapsingToolbarLayout, NestedScrollView, Chip, RatingBar,
     MaterialButton (Yol Tarifi / Paylaş), MaterialCardView, RecyclerView (yorumlar), ExtendedFloatingActionButton.
 -->
@@ -109,7 +109,7 @@
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
-            <!-- Örtülü intent butonları (Hafta 9) -->
+            <!-- Google Maps ve paylaşma için örtülü (implicit) intent açan butonlar -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -207,7 +207,7 @@
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant" />
 
-            <!-- Hafta 4: RecyclerView. Kaydırmayı NestedScrollView yaptığı için kendi kaydırması kapalı. -->
+            <!-- Yorum listesi bir RecyclerView. Kaydırmayı NestedScrollView yaptığı için kendi kaydırması kapalı. -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/review_recycler_view"
                 android:layout_width="match_parent"

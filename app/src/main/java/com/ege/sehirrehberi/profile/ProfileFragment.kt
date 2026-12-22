@@ -31,14 +31,14 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * Profil ekranı (alt menüdeki 3. sekme).
+ * Profil ekranı (alt menüdeki üçüncü sekme).
  *
- * Üstte kullanıcının profil bilgileri (fotoğraf, ad soyad, yaş, hakkımda) ve "Profili Düzenle" butonu,
- * altında istatistikler ve iki sekme:
- *  - Eklediğim Mekanlar: proje şartı "kendi eklediği noktaları yönetebildiği ekran" (Mekanı düzenle / Sil)
- *  - Yorumlarım: kullanıcının yorum yaptığı mekanlar ve yorumları
+ * En üstte kullanıcının bilgileri (fotoğraf, ad soyad, yaş, hakkımda) ve "Profili Düzenle" butonu var.
+ * Altında üç sayı kartı (favori, mekan, yorum sayısı) ve iki sekme var:
+ *  - Eklediğim Mekanlar: kullanıcının haritaya eklediği mekanlar. Buradan düzenleyip silebiliyor.
+ *  - Yorumlarım: kullanıcının yazdığı yorumlar ve hangi mekana yazıldıkları
  *
- * İki sekme aynı RecyclerView'ı kullanıyor, sekme değişince sadece adapter değişiyor.
+ * İki sekme aynı RecyclerView'ı kullanıyor. Sekme değişince RecyclerView'a sadece diğer adapter'ı veriyoruz.
  */
 class ProfileFragment : Fragment(), PlaceAdapter.Listener {
 
@@ -58,7 +58,10 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
     private var placeAdapter: PlaceAdapter? = null
     private var reviewAdapter: MyReviewAdapter? = null
 
-    /** Profil fotoğrafı her güncellemede yeniden çözülmesin diye son gösterilen fotoğrafı hatırlıyoruz. */
+    /**
+     * En son gösterdiğimiz profil fotoğrafı. Ekran her veri değişiminde yenileniyor ama fotoğraf çoğu zaman
+     * aynı kalıyor. Aynıysa Base64'ten tekrar çözmemek için hatırlıyoruz.
+     */
     private var shownPhoto: String? = null
 
     override fun onCreateView(
@@ -81,7 +84,8 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
         recyclerView = view.findViewById(R.id.my_places_recycler_view)
         recyclerView.layoutManager = LinearLayoutManager(requireContext())
 
-        // Hafta 6: Toolbar menüsü. Bu toolbar ActionBar değil, menüyü doğrudan ona ekliyoruz.
+        // Sağ üstteki çıkış butonu. Bu ekranın toolbar'ı Activity'nin ActionBar'ı değil,
+        // o yüzden menüyü doğrudan toolbar'a ekliyoruz ve tıklamayı da toolbar'dan dinliyoruz.
         val toolbar: MaterialToolbar = view.findViewById(R.id.profile_toolbar)
         toolbar.inflateMenu(R.menu.fragment_profile)
         toolbar.setOnMenuItemClickListener { item ->
@@ -93,19 +97,22 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
             }
         }
 
+        // "Profili Düzenle" butonu düzenleme ekranını açıyor
         view.findViewById<MaterialButton>(R.id.edit_profile_button).setOnClickListener {
             startActivity(EditProfileActivity.newIntent(requireContext()))
         }
 
-        // İstatistik kartları kısayol gibi çalışıyor
+        // Sayı kartlarına basınca ilgili yere gidiyoruz: favori kartı Kaydedilenler sekmesine,
+        // mekan ve yorum kartları da aşağıdaki ilgili sekmeye geçiriyor
         view.findViewById<View>(R.id.stat_favorites_card).setOnClickListener {
             requireActivity().findViewById<BottomNavigationView>(R.id.bottom_nav)?.selectedItemId = R.id.nav_saved
         }
         view.findViewById<View>(R.id.stat_places_card).setOnClickListener { tabs.selectTab(tabs.getTabAt(TAB_PLACES)) }
         view.findViewById<View>(R.id.stat_reviews_card).setOnClickListener { tabs.selectTab(tabs.getTabAt(TAB_REVIEWS)) }
 
-        // Döndürmede seçili sekme korunsun (Hafta 2)
+        // Ekran döndüyse önceden seçili olan sekmeyi tekrar seçiyoruz
         savedInstanceState?.getInt(KEY_TAB)?.let { tabs.getTabAt(it)?.select() }
+        // Sekme değişince listeyi o sekmeye göre dolduruyoruz
         tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
             override fun onTabSelected(tab: TabLayout.Tab) = updateList()
             override fun onTabUnselected(tab: TabLayout.Tab) {}
@@ -114,16 +121,19 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
         return view
     }
 
+    // Profil düzenleme ya da mekan düzenleme ekranından dönünce bilgiler güncel olsun
     override fun onResume() {
         super.onResume()
         updateUI()
     }
 
+    // Alt menüden bu sekmeye geçilince fragment yeniden oluşmuyor, sadece görünür oluyor. O an ekranı yeniliyoruz.
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden) updateUI()
     }
 
+    // Firestore'dan yeni veri gelince ekranı yenilemek için. Sadece ekran görünürken dinliyoruz (onStart - onStop).
     private val dataListener = PlaceLab.Listener { updateUI() }
 
     override fun onStart() {
@@ -136,29 +146,35 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
         PlaceLab.get(requireContext()).removeListener(dataListener)
     }
 
+    /** Ekran dönmeden önce hangi sekmenin seçili olduğunu kaydediyoruz. */
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
+        // Fragment gizli sekmedeyken view'ı olmayabiliyor, o zaman kaydedecek bir şey yok
         if (view != null) outState.putInt(KEY_TAB, tabs.selectedTabPosition)
     }
 
+    /** Ekranın tamamını yeniliyor: üstteki bilgiler ve alttaki liste. */
     private fun updateUI() {
         if (view == null) return
         updateHeader()
         updateList()
     }
 
-    /** Profil bilgileri ve istatistikler. */
+    /** Üst kısım: ad, kullanıcı adı ve yaş, hakkımda yazısı, fotoğraf ve üç sayı kartı. */
     private fun updateHeader() {
         val user = Session.currentUser ?: return
         val placeLab = PlaceLab.get(requireContext())
         val profile = placeLab.profile
 
+        // Ad soyad girilmemişse büyük başlıkta kullanıcı adını gösteriyoruz
         nameText.text = profile.fullName.ifEmpty { user.username }
+        // Altındaki küçük yazı: "@demo", yaş girildiyse "@demo · 21 yaş"
         subtitleText.text = profile.age
             ?.let { getString(R.string.profile_username_age_format, user.username, it) }
             ?: getString(R.string.profile_username_format, user.username)
 
-        // Hakkımda yazısı; profil hiç doldurulmadıysa nasıl doldurulacağını anlatan ipucu
+        // Hakkımda yazısı varsa onu gösteriyoruz. Profil hiç doldurulmadıysa onun yerine
+        // "Profilini tamamla..." diye başlayan bir ipucu gösteriyoruz, soluk renkte.
         when {
             profile.bio.isNotBlank() -> {
                 bioText.text = profile.bio
@@ -173,7 +189,7 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
             else -> bioText.visibility = View.GONE
         }
 
-        // Fotoğraf varsa baş harfin üstünü kaplar
+        // Yuvarlak alanda kullanıcı adının baş harfi yazıyor. Fotoğraf varsa onun üstünü kaplıyor.
         avatarText.text = user.username.take(1).uppercase()
         if (profile.photo != shownPhoto) {
             shownPhoto = profile.photo
@@ -182,19 +198,23 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
             photoView.visibility = if (bitmap != null) View.VISIBLE else View.GONE
         }
 
+        // Sayı kartları
         statFavorites.text = placeLab.getFavoritePlaces().size.toString()
         statPlaces.text = placeLab.getPlacesByOwner(user.id).size.toString()
         statReviews.text = myReviews().size.toString()
     }
 
-    /** Kullanıcının yorumları. Silinmiş mekanlara ait yorumlar gösterilmiyor. */
+    /** Kullanıcının yorumları. Mekanı silinmiş yorumları göstermiyoruz, çünkü hangi mekana yazıldığını gösteremeyiz. */
     private fun myReviews(): List<Review> {
         val user = Session.currentUser ?: return emptyList()
         val placeLab = PlaceLab.get(requireContext())
         return placeLab.getReviewsByUser(user.id).filter { placeLab.getPlace(it.placeId) != null }
     }
 
-    /** Seçili sekmeye göre listeyi doldurur. Hafta 5: Reloading the list. */
+    /**
+     * Seçili sekmeye göre listeyi dolduruyor. Adapter'ları bir kere oluşturup saklıyoruz,
+     * sonraki seferlerde sadece içindeki listeyi değiştirip "veri değişti" diyoruz.
+     */
     @Suppress("NotifyDataSetChanged")
     private fun updateList() {
         val user = Session.currentUser ?: return
@@ -202,13 +222,16 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
 
         if (tabs.selectedTabPosition == TAB_REVIEWS) {
             val reviews = myReviews()
+            // Yorumlarım sekmesi
             val adapter = reviewAdapter ?: MyReviewAdapter(reviews).also { reviewAdapter = it }
             adapter.reviews = reviews
+            // RecyclerView'da başka sekmenin adapter'ı duruyorsa bunu veriyoruz, zaten buysa sadece yeniliyoruz
             if (recyclerView.adapter !== adapter) recyclerView.adapter = adapter else adapter.notifyDataSetChanged()
             tabHintText.setText(R.string.my_reviews_hint)
             emptyText.setText(R.string.empty_my_reviews)
             isEmpty = reviews.isEmpty()
         } else {
+            // Eklediğim Mekanlar sekmesi. Ortak liste adapter'ını OWNER modunda kullanıyoruz (Düzenle / Sil butonları)
             val places = PlaceLab.get(requireContext()).getPlacesByOwner(user.id)
             val adapter = placeAdapter
                 ?: PlaceAdapter(places, PlaceAdapter.Mode.OWNER, listener = this).also { placeAdapter = it }
@@ -218,24 +241,26 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
             emptyText.setText(R.string.empty_my_places)
             isEmpty = places.isEmpty()
         }
+        // Liste boşsa "henüz yok" yazısını, doluysa listenin üstündeki açıklamayı gösteriyoruz
         emptyText.visibility = if (isEmpty) View.VISIBLE else View.GONE
         tabHintText.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
 
-    /** Hafta 6: Çıkmadan önce onay sor (AlertDialog). */
+    /** Çıkış yapmadan önce "emin misin?" diye soruyoruz, yanlışlıkla basılırsa çıkış olmasın. */
     private fun confirmLogout() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.logout_title)
             .setMessage(R.string.logout_message)
             .setPositiveButton(R.string.menu_logout) { _, _ ->
                 Session.end(requireContext())
-                // AuthActivity.newIntent önceki bütün ekranları kapatır (geri tuşuyla dönülemesin)
+                // AuthActivity.newIntent önceki bütün ekranları kapatıyor, geri tuşuyla buraya dönülemiyor
                 startActivity(AuthActivity.newIntent(requireContext()))
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
+    /** Yorumlarım listesinde bir yoruma uzun basınca silmeden önce onay soruyoruz. */
     private fun confirmDeleteReview(review: Review) {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.delete_review_title)
@@ -243,22 +268,25 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
             .setPositiveButton(R.string.delete) { _, _ ->
                 PlaceLab.get(requireContext()).deleteReview(review.id)
                 toast(R.string.review_deleted)
+                // Listeyi elle yenilemiyoruz, Firestore silindiğini haber verince kendisi yenileniyor
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    // ===================== PlaceAdapter.Listener (Eklediğim Mekanlar) =====================
+    // ===================== Eklediğim Mekanlar listesindeki tıklamalar (PlaceAdapter.Listener) =====================
 
+    /** Mekana basınca detayını açıyoruz. */
     override fun onPlaceClicked(place: Place) {
         startActivity(PlaceDetailActivity.newIntent(requireContext(), place.id))
     }
 
+    /** "Mekanı düzenle" butonu: ekleme ekranını bu mekanın id'siyle, yani düzenleme modunda açıyoruz. */
     override fun onEditClicked(place: Place) {
         startActivity(AddPlaceActivity.newIntent(requireContext(), place.id))
     }
 
-    /** Hafta 6: Silmeden önce onay sor. */
+    /** "Sil" butonu: silme geri alınamadığı için önce onay soruyoruz. Mekanın yorumları ve favori kayıtları da siliniyor. */
     override fun onDeleteClicked(place: Place) {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.delete_title)
@@ -271,8 +299,9 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
             .show()
     }
 
-    // ===================== YORUMLARIM LİSTESİ (Hafta 4: RecyclerView, Adapter, ViewHolder) =====================
+    // ===================== YORUMLARIM LİSTESİ =====================
 
+    /** Yorumlarım listesinin tek bir satırı: mekanın fotoğrafı ve adı, tarih, yıldızlar ve yorum metni. */
     private inner class MyReviewHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val photoView: ImageView = itemView.findViewById(R.id.my_review_photo)
         private val placeNameText: TextView = itemView.findViewById(R.id.my_review_place_name)
@@ -281,14 +310,17 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
         private val bodyText: TextView = itemView.findViewById(R.id.my_review_text)
 
         fun bind(review: Review) {
+            // Yorumun hangi mekana yazıldığını buluyoruz, satırda o mekanın fotoğrafı ve adı görünüyor
             val place = PlaceLab.get(itemView.context).getPlace(review.placeId) ?: return
             PhotoUtils.showPhoto(photoView, place.photo, place.category)
             placeNameText.text = place.name
             dateText.text = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(review.date))
             ratingView.rating = review.rating
             bodyText.text = review.text
+            // Sadece yıldız verilip yorum yazılmadıysa boş satır kalmasın
             bodyText.visibility = if (review.text.isBlank()) View.GONE else View.VISIBLE
 
+            // Satıra basınca mekanın detayı açılıyor, uzun basınca yorum silinebiliyor
             itemView.setOnClickListener {
                 startActivity(PlaceDetailActivity.newIntent(requireContext(), place.id))
             }
@@ -299,6 +331,7 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
         }
     }
 
+    /** Yorumlarım listesinin Adapter'ı. Satırları oluşturup içlerini dolduruyor. */
     private inner class MyReviewAdapter(var reviews: List<Review>) : RecyclerView.Adapter<MyReviewHolder>() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MyReviewHolder {
@@ -315,6 +348,7 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
 
     companion object {
         private const val KEY_TAB = "selected_tab"
+        // Sekmelerin sırası
         private const val TAB_PLACES = 0
         private const val TAB_REVIEWS = 1
     }

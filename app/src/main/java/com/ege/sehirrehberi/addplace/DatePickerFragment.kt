@@ -13,14 +13,14 @@ import java.util.Calendar
 import java.util.GregorianCalendar
 
 /**
- * Konser ve sergiler için tarih seçme diyaloğu.
- * Hafta 6'daki CriminalIntent DatePickerFragment'ın neredeyse aynısı.
- * Tarih Long (milisaniye) olarak gidip geliyor.
+ * Konser ve sergiler için tarih seçme diyaloğu. Mekan ekleme ekranındaki "Etkinlik Tarihi Seç" butonuyla açılıyor.
+ * Tarihi her iki yönde de Long (milisaniye) olarak gönderiyoruz, Bundle'a ve Intent'e koyması kolay.
  */
 class DatePickerFragment : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        // Başlangıç tarihi argümandan geliyor (Hafta 5/6: fragment arguments)
+        // Diyalog açılınca hangi tarih seçili görünsün? Bunu argüman olarak alıyoruz (newInstance'a bak).
+        // Calendar'a çeviriyoruz çünkü DatePicker yıl, ay, gün diye ayrı ayrı istiyor.
         val calendar = Calendar.getInstance().apply {
             timeInMillis = requireArguments().getLong(ARG_DATE)
         }
@@ -34,11 +34,11 @@ class DatePickerFragment : DialogFragment() {
             null
         )
 
-        // MaterialAlertDialogBuilder: AlertDialog.Builder'ın Material tasarımlı hali, kullanımı aynı
         return MaterialAlertDialogBuilder(requireContext())
             .setView(view)
             .setTitle(R.string.date_picker_title)
             .setPositiveButton(android.R.string.ok) { _, _ ->
+                // Seçilen yıl, ay ve günden tekrar milisaniye cinsinden tarih oluşturuyoruz
                 val date = GregorianCalendar(datePicker.year, datePicker.month, datePicker.dayOfMonth).timeInMillis
                 sendResult(date)
             }
@@ -46,6 +46,7 @@ class DatePickerFragment : DialogFragment() {
             .create()
     }
 
+    /** Seçilen tarihi, bu diyaloğu açan mekan ekleme ekranına (hedef fragment) geri gönderiyor. */
     @Suppress("DEPRECATION")
     private fun sendResult(date: Long) {
         val target = targetFragment ?: return
@@ -57,6 +58,10 @@ class DatePickerFragment : DialogFragment() {
         const val EXTRA_DATE = "com.ege.sehirrehberi.date"
         private const val ARG_DATE = "date"
 
+        /**
+         * Diyaloğu oluştururken başlangıç tarihini argüman olarak ekliyoruz.
+         * Argümanlar ekran döndürülünce de kaybolmuyor, o yüzden değişkene değil Bundle'a koyduk.
+         */
         fun newInstance(date: Long): DatePickerFragment {
             val args = Bundle().apply { putLong(ARG_DATE, date) }
             return DatePickerFragment().apply { arguments = args }

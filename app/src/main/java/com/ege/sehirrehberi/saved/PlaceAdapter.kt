@@ -16,15 +16,18 @@ import com.ege.sehirrehberi.util.PhotoUtils
 import com.google.android.material.button.MaterialButton
 
 /**
- * Mekan listesi için RecyclerView Adapter'ı (Hafta 4: RecyclerView, Adapter, ViewHolder).
- * Keşfet (liste görünümü), Kaydedilenler ve Profil ekranları aynı satır tasarımını kullandığı için
- * ayrı bir sınıf yaptık. Satırda hangi butonların görüneceğini mode belirler:
+ * Mekan listeleri için RecyclerView Adapter'ı.
  *
- * Mode.SAVED  -> Kaydedilenler: kalp görünür (basınca favoriden çıkar)
- * Mode.OWNER  -> Profil: satırda Düzenle / Sil butonları görünür, kalp gizlenir
- * Mode.BROWSE -> Keşfet listesi: buton yok, satıra basınca detay açılır
+ * Keşfet'in liste görünümü, Kaydedilenler ve Profil ekranları aynı satır tasarımını kullanıyor.
+ * Her ekranda ayrı adapter yazmak yerine tek bir sınıf yaptık. Satırda hangi butonların
+ * görüneceğine mode karar veriyor:
  *
- * Satıra basılınca ne olacağını adapter bilmez, ekrana Listener ile sorar (Hafta 7 - Lesson 3: Interface).
+ * Mode.SAVED  -> Kaydedilenler: sağda kalp var, basınca mekan favorilerden çıkıyor
+ * Mode.OWNER  -> Profil: altta Düzenle ve Sil butonları var, kalp gizli
+ * Mode.BROWSE -> Keşfet listesi: buton yok, satıra basınca detay açılıyor
+ *
+ * Bir satıra basılınca ne olacağına adapter karar vermiyor, listeyi gösteren ekrana Listener arayüzüyle
+ * haber veriyor. Böylece aynı adapter farklı ekranlarda farklı işler yapabiliyor.
  */
 class PlaceAdapter(
     var places: List<Place>,
@@ -34,6 +37,10 @@ class PlaceAdapter(
 
     enum class Mode { SAVED, OWNER, BROWSE }
 
+    /**
+     * Listeyi kullanan ekranın uygulaması gereken arayüz. Sadece onPlaceClicked zorunlu,
+     * diğerlerinin boş varsayılan hali var, ekran hangisini kullanıyorsa onu yazıyor.
+     */
     interface Listener {
         fun onPlaceClicked(place: Place)
         fun onFavoriteClicked(place: Place) {}
@@ -41,7 +48,7 @@ class PlaceAdapter(
         fun onDeleteClicked(place: Place) {}
     }
 
-    /** Tek bir satırın view'larını tutan ViewHolder. */
+    /** Tek bir satırın view'larını tutan ViewHolder. findViewById'ı her satır için sadece bir kere yapıyoruz. */
     inner class PlaceHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val photoView: ImageView = itemView.findViewById(R.id.item_place_photo)
         private val nameText: TextView = itemView.findViewById(R.id.item_place_name)
@@ -53,15 +60,18 @@ class PlaceAdapter(
         private val actionButtons: View = itemView.findViewById(R.id.item_action_buttons)
         private val editButton: MaterialButton = itemView.findViewById(R.id.item_edit_button)
         private val deleteButton: MaterialButton = itemView.findViewById(R.id.item_delete_button)
-        private lateinit var place: Place
+        private lateinit var place: Place   // bu satırda şu an hangi mekan gösteriliyor
 
         init {
+            // Tıklama dinleyicilerini bir kere burada kuruyoruz. Satır başka bir mekan için tekrar kullanılınca
+            // place değişkeni güncellendiği için doğru mekan gönderiliyor.
             itemView.setOnClickListener { listener.onPlaceClicked(place) }
             favoriteButton.setOnClickListener { listener.onFavoriteClicked(place) }
             editButton.setOnClickListener { listener.onEditClicked(place) }
             deleteButton.setOnClickListener { listener.onDeleteClicked(place) }
         }
 
+        /** Satırı verilen mekanın bilgileriyle dolduruyor. */
         fun bind(place: Place) {
             this.place = place
             val context = itemView.context
@@ -70,6 +80,7 @@ class PlaceAdapter(
             PhotoUtils.showPhoto(photoView, place.photo, place.category)
             nameText.text = place.name
             if (count == 0) {
+                // Hiç yorum yoksa "0.0" ve boş yıldızlar yerine "Henüz puan yok" yazıyoruz
                 ratingValueText.text = context.getString(R.string.no_rating)
                 ratingBar.visibility = View.GONE
             } else {
@@ -79,21 +90,24 @@ class PlaceAdapter(
             }
             infoText.text = context.getString(R.string.card_info_format, place.category.label, place.address)
 
-            // "1,3 km" (konum bilinmiyorsa satır gizli)
+            // Mekana uzaklık ("1,3 km"). Kullanıcının konumu bilinmiyorsa bu satırı gizliyoruz.
             val distance = LocationHelper.formatDistance(context, place)
             distanceText.text = distance
             distanceText.visibility = if (distance == null) View.GONE else View.VISIBLE
 
+            // Hangi butonlar görünecek, ekrana (mode) göre
             favoriteButton.visibility = if (mode == Mode.SAVED) View.VISIBLE else View.GONE
             actionButtons.visibility = if (mode == Mode.OWNER) View.VISIBLE else View.GONE
         }
     }
 
+    /** Yeni bir satır görünümü lazım olunca çağrılıyor. Ekranda görünen satır sayısı kadar oluşturuluyor. */
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaceHolder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.list_item_place, parent, false)
         return PlaceHolder(view)
     }
 
+    /** Var olan bir satırı listedeki başka bir mekanla doldurmak için çağrılıyor (kaydırırken satırlar tekrar kullanılıyor). */
     override fun onBindViewHolder(holder: PlaceHolder, position: Int) {
         holder.bind(places[position])
     }

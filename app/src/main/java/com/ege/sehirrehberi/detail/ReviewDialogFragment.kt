@@ -13,16 +13,17 @@ import com.ege.sehirrehberi.util.toast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
- * Yorum yazma ve 1-5 yıldız verme diyaloğu.
- * Hafta 6: DialogFragment + AlertDialog.Builder. CriminalIntent'teki DatePickerFragment ile aynı yapı.
- * MaterialAlertDialogBuilder, AlertDialog.Builder'ın Material tasarımlı (yuvarlak köşeli) hali.
+ * Yorum yazma ve 1-5 arası yıldız verme diyaloğu. Detay ekranındaki "Yorum Yaz" butonuyla açılıyor.
  *
- * Neden düz AlertDialog değil de DialogFragment? Ekran döndürülünce düz AlertDialog kaybolur,
- * DialogFragment ise FragmentManager tarafından geri yüklenir. Yazılan yorum ve verilen yıldız da korunur.
+ * Diyaloğu DialogFragment içinde gösteriyoruz. Düz bir AlertDialog kullansaydık ekran döndürülünce
+ * diyalog kaybolurdu. DialogFragment'ı ise FragmentManager döndürmeden sonra geri getiriyor,
+ * yazılan yorum ve verilen yıldızlar da kaybolmuyor.
+ * MaterialAlertDialogBuilder, AlertDialog.Builder'ın Material tasarımlı hali, kullanımı aynı.
  */
 class ReviewDialogFragment : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        // Diyaloğun içindeki yıldızlar ve yazı kutusu ayrı bir layout dosyasında (dialog_review.xml)
         val view = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_review, null)
         val ratingBar: RatingBar = view.findViewById(R.id.dialog_rating_bar)
         val reviewField: EditText = view.findViewById(R.id.dialog_review_text)
@@ -31,6 +32,7 @@ class ReviewDialogFragment : DialogFragment() {
             .setTitle(R.string.review_dialog_title)
             .setView(view)
             .setPositiveButton(R.string.review_send) { _, _ ->
+                // Yıldız vermeden gönderilmesin. Yorum yazmak ise isteğe bağlı.
                 if (ratingBar.rating < 1f) {
                     toast(R.string.review_rating_required)
                 } else {
@@ -42,8 +44,9 @@ class ReviewDialogFragment : DialogFragment() {
     }
 
     /**
-     * Hafta 6: Passing data back to the target fragment.
-     * Sonucu bir Intent'in içine koyup hedef fragment'ın onActivityResult fonksiyonunu çağırıyoruz.
+     * Verilen puanı ve yazılan yorumu detay ekranına geri gönderiyor.
+     * Detay ekranı bu diyaloğu açarken kendini "hedef fragment" olarak ayarlamıştı.
+     * Sonucu bir Intent'e koyup o fragment'ın onActivityResult fonksiyonunu çağırıyoruz.
      */
     @Suppress("DEPRECATION")
     private fun sendResult(rating: Float, text: String) {
@@ -55,6 +58,7 @@ class ReviewDialogFragment : DialogFragment() {
     }
 
     companion object {
+        // Detay ekranı Intent'ten değerleri bu anahtarlarla okuyor
         const val EXTRA_RATING = "com.ege.sehirrehberi.rating"
         const val EXTRA_TEXT = "com.ege.sehirrehberi.review_text"
     }

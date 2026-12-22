@@ -13,47 +13,49 @@ import com.google.android.gms.location.Priority
 import com.google.android.gms.maps.model.LatLng
 
 /**
- * GPS ile konum bulma ve mesafe hesaplama. Proje şartı, slaytlarda yok.
- * Harita, mekan ekleme ve kaydedilenler ekranları aynı kodu kullansın diye tek bir yerde topladık.
+ * GPS ile kullanıcının konumunu bulma ve mekanlara olan mesafeyi hesaplama işleri.
+ * Harita, mekan ekleme ve liste ekranları aynı şeyleri yaptığı için hepsini burada topladık.
  */
 object LocationHelper {
 
-    /** Kullanıcıdan istenen konum izinleri (AndroidManifest.xml'de de yazılı olmalı). */
+    /** Kullanıcıdan istediğimiz konum izinleri. AndroidManifest.xml'de de yazılı olmaları gerekiyor. */
     val PERMISSIONS = arrayOf(
         Manifest.permission.ACCESS_FINE_LOCATION,
         Manifest.permission.ACCESS_COARSE_LOCATION
     )
 
-    /** Konum alınamazsa haritanın açılacağı yer: İzmir merkez. */
+    /** Konum alınamazsa haritayı açtığımız yer: İzmir merkez. */
     val DEFAULT_LOCATION = LatLng(38.4237, 27.1428)
     const val DEFAULT_ZOOM = 13f
+    // Bundan uzak mesafeleri göstermiyoruz (kullanıcı başka şehirdeyse "520 km" yazmanın anlamı yok)
     private const val MAX_SHOWN_DISTANCE_M = 100_000f
 
     /**
-     * En son bulunan kullanıcı konumu. Mesafeleri ("1,3 km uzaklıkta") hesaplamak için saklıyoruz.
+     * En son bulduğumuz kullanıcı konumu. Mekanların yanında "1,3 km" gibi mesafeyi göstermek için saklıyoruz.
      * Henüz konum bulunmadıysa null.
      */
     var lastLocation: LatLng? = null
         private set
 
-    /** Kullanıcı konum iznini vermiş mi? (Tam ya da yaklaşık konumdan biri yeterli.) */
+    /** Kullanıcı konum izni vermiş mi? Tam konum ya da yaklaşık konumdan birine izin vermesi yetiyor. */
     fun hasPermission(context: Context): Boolean = PERMISSIONS.any {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
     }
 
     /**
-     * Telefonun şu anki konumunu bulur. Konum bulmak birkaç saniye sürebilir, bu yüzden
-     * sonucu hemen döndürmek yerine işi bitince onResult fonksiyonunu çağırır.
-     * Hafta 7 - Lesson 2: Higher-order function (parametre olarak fonksiyon alan fonksiyon).
+     * Telefonun şu anki konumunu buluyor. Konum bulmak birkaç saniye sürebildiği için sonucu hemen
+     * döndüremiyoruz. Bunun yerine fonksiyona parametre olarak başka bir fonksiyon (onResult) veriyoruz,
+     * konum bulununca onu çağırıyoruz.
      *
-     * Konum bulunamazsa ya da izin yoksa onResult(null) çağrılır.
+     * Konum bulunamazsa ya da izin yoksa onResult(null) çağrılıyor.
      */
-    @SuppressLint("MissingPermission") // izni hasPermission ile kendimiz kontrol ediyoruz
+    @SuppressLint("MissingPermission") // izni hemen aşağıda hasPermission ile kendimiz kontrol ediyoruz
     fun getCurrentLocation(context: Context, onResult: (LatLng?) -> Unit) {
         if (!hasPermission(context)) {
             onResult(null)
             return
         }
+        // FusedLocationProvider, GPS'i, Wi-Fi'ı ve baz istasyonlarını birlikte kullanıp konumu buluyor
         LocationServices.getFusedLocationProviderClient(context)
             .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, null)
             .addOnSuccessListener { location ->
@@ -64,17 +66,18 @@ object LocationHelper {
             .addOnFailureListener { onResult(null) }
     }
 
-    /** Kullanıcının mekana kuş uçuşu uzaklığı (metre). Konum bilinmiyorsa null. */
+    /** Kullanıcının mekana kuş uçuşu uzaklığı, metre cinsinden. Kullanıcının konumu bilinmiyorsa null. */
     fun distanceTo(place: Place): Float? {
         val from = lastLocation ?: return null
         val result = FloatArray(1)
+        // distanceBetween sonucu döndürmüyor, verdiğimiz diziye yazıyor
         Location.distanceBetween(from.latitude, from.longitude, place.latitude, place.longitude, result)
         return result[0]
     }
 
     /**
-     * 350 -> "350 m", 1320 -> "1,3 km".
-     * Konum bilinmiyorsa ya da kullanıcı başka bir şehirdeyse (100 km+) null: anlamsız mesafe gösterme.
+     * Mesafeyi ekranda gösterilecek yazıya çeviriyor: 350 -> "350 m", 1320 -> "1,3 km".
+     * Konum bilinmiyorsa ya da mekan 100 km'den uzaksa null döndürüyoruz, o zaman mesafe hiç yazılmıyor.
      */
     fun formatDistance(context: Context, place: Place): String? {
         val meters = distanceTo(place) ?: return null

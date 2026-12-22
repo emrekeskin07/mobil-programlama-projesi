@@ -5,7 +5,7 @@ Kullanıcılar mekanlara puan verip yorum yazabiliyor, kendi mekanlarını foto�
 favorilerini internet yokken de görebiliyor.
 
 - Dil: Kotlin
-- Yapı: derste gösterilen Activity + Fragment + RecyclerView yapısı (CriminalIntent mantığı)
+- Yapı: Activity + Fragment + RecyclerView. Veri işleri tek bir sınıfta (`PlaceLab`) toplanıyor.
 - Veri: Firebase Authentication (giriş/kayıt) ve Cloud Firestore (mekanlar, yorumlar, favoriler, profiller)
 - Harita: Google Maps SDK ve Fused Location (GPS)
 
@@ -49,12 +49,12 @@ Veriler zaten yüklü olduğu için normalde bu adım hiç çalışmıyor.
 
 ```
 app/src/main/java/com/ege/sehirrehberi/
-  SingleFragmentActivity.kt   Tek fragment taşıyan ekranların ortak Activity sınıfı (Hafta 4)
+  SingleFragmentActivity.kt   Tek fragment taşıyan ekranların ortak Activity sınıfı
   MainActivity.kt             Alt menülü ana ekran: Keşfet, Kaydedilenler, Profil sekmeleri
   model/                      Category, Place, Review, User, UserProfile (veri sınıfları)
   data/
-    PlaceLab.kt               Bütün veri işlemleri (CriminalIntent'teki CrimeLab). Firestore'u canlı dinler.
-    FirestoreMappers.kt       Nesne <-> Firestore belgesi çevirisi (SQLite'taki ContentValues/CursorWrapper karşılığı)
+    PlaceLab.kt               Bütün veri işlemleri tek yerde (singleton). Firestore'u canlı dinler.
+    FirestoreMappers.kt       Nesne <-> Firestore belgesi çevirisi
     SeedData.kt               Hazır kullanıcılar, mekanlar, yorumlar
     Session.kt                Giriş yapmış kullanıcı
   auth/                       Giriş / Kayıt
@@ -74,29 +74,29 @@ ekranın bütün işi fragment'ta.
 
 ## 4. Proje şartları nerede karşılanıyor
 
-| Şart | Nerede | Ders |
-|---|---|---|
-| En az 5 ekran | Giriş, Keşfet, Detay, Mekan Ekle, Kaydedilenler, Profil, Profil Düzenle + 3 diyalog | Hafta 4 |
-| Kullanıcı adı ve şifreyle giriş/kayıt | `AuthFragment.kt`, `PlaceLab.login()` / `register()` | Hafta 1, 7 |
-| Google Maps ve GPS | `ExploreMapFragment.kt`, `LocationHelper.kt` | Proje dokümanı |
-| Kategoriye göre farklı pin | `MarkerIcons.kt` (her kategoriye kendi renk ve ikonunda pin) | |
-| Arama ve kategori filtresi | `ExploreMapFragment.kt` (TextWatcher, ChipGroup), `FilterSheetFragment.kt` | Hafta 4 |
-| Pine basınca alt kart | `showPlaceCard()` (BottomSheet) | |
-| Detay: puan, saatler, adres, yorumlar | `PlaceDetailFragment.kt` | Hafta 4, 5 |
-| Detay: mekan fotoğrafları | Kaydırmalı galeri, ViewPager2 (`PhotoPagerAdapter`), mekan başına en fazla 4 fotoğraf | Hafta 5 |
-| 1-5 yıldız ve yorum | `ReviewDialogFragment.kt` (DialogFragment + target fragment) | Hafta 6 |
-| Yol Tarifi Al (Google Maps'i açar) | `openDirections()`, örtülü intent `ACTION_VIEW` | Hafta 9 |
-| Paylaş (WhatsApp vb.) | `sharePlace()`, `ACTION_SEND` + chooser | Hafta 9 |
-| Mekan ekleme: haritadan nokta ya da mevcut konum | `AddPlaceFragment.kt` | |
-| Fotoğraf yükleme | `pickPhoto()`, `ACTION_GET_CONTENT` + startActivityForResult, birden fazla seçilebilir | Hafta 9 |
-| Konser/sergi tarihi | `DatePickerFragment.kt` | Hafta 6 |
-| Favoriler internetsiz görünsün | Firestore'un telefondaki kopyası (offline persistence) | |
-| Kendi mekanlarını düzenleme/silme | `ProfileFragment.kt` (Eklediğim Mekanlar), detaydaki Düzenle menüsü | Hafta 4, 6 |
-| Basit back-end | Firebase Authentication + Cloud Firestore, `firestore.rules` | |
-| RecyclerView | Yorumlar, Kaydedilenler, Profil listeleri, Keşfet liste görünümü, fotoğraf şeridi | Hafta 4 |
-| Ekran dönünce veri kaybolmasın | `onSaveInstanceState`, id'li view'lar, DialogFragment; Keşfet'in ayrı yatay düzeni | Hafta 2 |
-| Hazır veri | `SeedData.kt` | |
-| Detaylı yorum satırları | Bütün dosyalarda | |
+| Şart | Nerede |
+|---|---|
+| En az 5 ekran | Giriş, Keşfet, Detay, Mekan Ekle, Kaydedilenler, Profil, Profil Düzenle + 3 diyalog |
+| Kullanıcı adı ve şifreyle giriş/kayıt | `AuthFragment.kt`, `PlaceLab.login()` / `register()` |
+| Google Maps ve GPS | `ExploreMapFragment.kt`, `LocationHelper.kt` |
+| Kategoriye göre farklı pin | `MarkerIcons.kt` (her kategoriye kendi renk ve ikonunda pin) |
+| Arama ve kategori filtresi | `ExploreMapFragment.kt` (TextWatcher, ChipGroup), `FilterSheetFragment.kt` |
+| Pine basınca alt kart | `showPlaceCard()` (BottomSheet) |
+| Detay: puan, saatler, adres, yorumlar | `PlaceDetailFragment.kt` |
+| Detay: mekan fotoğrafları | Kaydırmalı galeri, ViewPager2 (`PhotoPagerAdapter`), mekan başına en fazla 4 fotoğraf |
+| 1-5 yıldız ve yorum | `ReviewDialogFragment.kt` (DialogFragment + target fragment) |
+| Yol Tarifi Al (Google Maps'i açar) | `openDirections()`, örtülü intent `ACTION_VIEW` |
+| Paylaş (WhatsApp vb.) | `sharePlace()`, `ACTION_SEND` + chooser |
+| Mekan ekleme: haritadan nokta ya da mevcut konum | `AddPlaceFragment.kt` |
+| Fotoğraf yükleme | `pickPhoto()`, `ACTION_GET_CONTENT` + startActivityForResult, birden fazla seçilebilir |
+| Konser/sergi tarihi | `DatePickerFragment.kt` |
+| Favoriler internetsiz görünsün | Firestore'un telefondaki kopyası (offline persistence) |
+| Kendi mekanlarını düzenleme/silme | `ProfileFragment.kt` (Eklediğim Mekanlar), detaydaki Düzenle menüsü |
+| Basit back-end | Firebase Authentication + Cloud Firestore, `firestore.rules` |
+| RecyclerView | Yorumlar, Kaydedilenler, Profil listeleri, Keşfet liste görünümü, fotoğraf şeridi |
+| Ekran dönünce veri kaybolmasın | `onSaveInstanceState`, id'li view'lar, DialogFragment; Keşfet'in ayrı yatay düzeni |
+| Hazır veri | `SeedData.kt` |
+| Detaylı yorum satırları | Bütün dosyalarda |
 
 **Ekstra özellikler:** filtre paneli (mesafe, en az puan, "şu an açık"), mekana uzaklık, açık/kapalı durumu,
 Keşfet'te harita/liste görünümü, profil fotoğrafı ve bilgileri, kendi yorumunu silme, mekan başına çoklu fotoğraf.
@@ -126,22 +126,22 @@ değiştirebiliyor. Kurallar değişirse dosyanın tamamı Firebase Console > Fi
 
 ---
 
-## 6. Slaytların dışına çıkılan yerler
+## 6. Kullanılan kütüphaneler
 
-Mümkün olduğunca derste gösterilen yapılar kullanıldı. Şu kısımlar proje şartları yüzünden eklendi:
+1. **AndroidX ve Material Design 3:** Fragment, RecyclerView, ViewPager2 ve Material widget'ları (çipler, kartlar, alt menü, BottomSheet).
+2. **Google Maps ve konum** (`play-services-maps`, `play-services-location`): harita ve GPS ile konum bulma.
+3. **Firebase** (`firebase-auth`, `firebase-firestore`): giriş/kayıt ve veritabanı.
 
-1. **Google Maps ve konum kütüphaneleri** (`play-services-maps`, `play-services-location`). Proje dokümanı harita ve GPS'i zorunlu tutuyor.
-2. **Firebase** (`firebase-auth`, `firebase-firestore`). Proje "basit bir back-end" istiyor.
-3. **Konum izni isteme** (`registerForActivityResult`). Android 6'dan beri konum izni uygulama çalışırken sorulmak zorunda.
-4. **ViewPager2.** Derste ViewPager anlatıldı; ViewPager2 onun yenisi, içi RecyclerView olduğu için Adapter ve ViewHolder ile çalışıyor.
+Konum izni `registerForActivityResult` ile isteniyor, çünkü Android 6'dan beri konum izni uygulama çalışırken
+kullanıcıya sorulmak zorunda.
 
-Android Studio bazı fonksiyonların üstünü çizecek (deprecated): `setHasOptionsMenu`, `onActivityResult`,
-`startActivityForResult`, `setTargetFragment`. Bunlar derste anlatılan yapılar ve çalışıyorlar. Hoca sorarsa:
-"Derste gösterilen yapıyı kullandık. Yeni Android sürümlerinde bunların yerine Activity Result API ve Fragment Result API var."
+Android Studio bazı fonksiyonların üstünü çiziyor (deprecated): `setHasOptionsMenu`, `onActivityResult`,
+`startActivityForResult`, `setTargetFragment`. Bunlar hâlâ çalışıyor. Yeni Android sürümlerinde bunların yerine
+Activity Result API ve Fragment Result API kullanılabiliyor.
 
 ---
 
-## 7. Hocanın sorabileceği sorular
+## 7. Uygulama nasıl çalışıyor? (kısa sorular)
 
 1. **Ekran dönünce yazılar neden silinmiyor?**
    Activity yeniden oluşuyor. Id'si olan EditText gibi view'ları Android kendisi saklıyor. Bizim tuttuğumuz
