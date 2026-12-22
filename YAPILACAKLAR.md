@@ -65,7 +65,7 @@ Hiçbir adımda çökme olmadı.
 5. ~~Aramada sonuç bulununca harita o mekâna gitmiyor.~~ ✅ **22.12 çözüldü:** tek sonuçta mekâna yakınlaşıyor, birden fazlada hepsini ekrana sığdırıyor; klavyedeki Ara tuşu tek sonucun kartını açıyor. Emülatörde denendi.
 6. ~~Hiç yorumu olmayan mekân "0.0" ve boş yıldızlarla görünüyor.~~ ✅ **22.12 çözüldü:** harita kartı, liste ve detayda "Henüz puan yok" yazıyor, yıldızlar gizli. Derleniyor; yorumsuz mekân olmadığı için emülatörde görülmedi.
 7. "Cancel" ve "Dec 17" gibi yazılar emülatör İngilizce olduğu için çıkıyor. Türkçe telefonda sorun yok; istenirse sabit Türkçe metin ve tarih biçimi kullanılabilir.
-8. Profil kartlarında Düzenle/Sil satırının altında fazla boşluk var.
+8. ~~Profil kartlarında Düzenle/Sil satırının altında fazla boşluk var.~~ ✅ **22.12 çözüldü:** butonlar 40dp ve inset'siz, satır kartın kenarına negatif margin ile yaklaştırıldı. Emülatörde denendi, Kaydedilenler etkilenmedi.
 9. ~~Dikey ekranda kapalı kartın butonları alt menüye çok yakın, uzun isimlerde arkasına giriyor.~~ ✅ **22.12 çözüldü:** kapalı kart yüksekliği butonların altına 24dp boşluk kalacak şekilde koddan hesaplanıyor. Ayrıca kart kapanırken başka mekan seçilince açılmama hatası giderildi. Emülatörde denendi.
 
 ## Test sırasında kalan veriler
