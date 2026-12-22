@@ -257,11 +257,15 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     private fun setUpList() {
         exploreList.layoutManager = LinearLayoutManager(requireContext())
 
-        // Liste, arama çubuğunun altından başlasın (çubuğun yüksekliği yerleşince belli oluyor)
-        topBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
-            val topPadding = bottom - top + (8 * resources.displayMetrics.density).toInt()
-            if (exploreList.paddingTop != topPadding) {
-                exploreList.setPadding(exploreList.paddingLeft, topPadding, exploreList.paddingRight, exploreList.paddingBottom)
+        // Liste arama çubuğunun altında kalmasın (çubuğun boyu yerleşince belli oluyor):
+        //  - Dikeyde: liste arama çubuğu + çiplerin altından başlar
+        //  - Yatayda: arama ve çipler solda dar bir sütun olduğu için liste onların sağına, tam boy yerleşir
+        val gap = (8 * resources.displayMetrics.density).toInt()
+        topBar.addOnLayoutChangeListener { _, left, top, right, bottom, _, _, _, _ ->
+            val (startPadding, topPadding) =
+                if (isLandscape) Pair(right - left + gap, gap) else Pair(exploreList.paddingEnd, bottom - top + gap)
+            if (exploreList.paddingStart != startPadding || exploreList.paddingTop != topPadding) {
+                exploreList.setPaddingRelative(startPadding, topPadding, exploreList.paddingEnd, exploreList.paddingBottom)
             }
         }
 
@@ -278,14 +282,6 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         // Listede "konumum" butonunun anlamı yok; + butonu iki görünümde de kalıyor
         myLocationButton.visibility = if (isListMode) View.GONE else View.VISIBLE
         if (isListMode) hidePlaceCard()
-
-        // Yatayda harita görünümünde butonlar sol altta (kart sağda açıldığı için).
-        // Listede kart yok; + butonu sağ alta geçsin ki satırların fotoğraflarını örtmesin.
-        if (isLandscape) {
-            fabColumn.layoutParams = (fabColumn.layoutParams as CoordinatorLayout.LayoutParams).apply {
-                gravity = Gravity.BOTTOM or (if (isListMode) Gravity.END else Gravity.START)
-            }
-        }
 
         // Buton, geçilecek görünümün ikonunu gösteriyor
         viewToggleButton.setImageResource(if (isListMode) R.drawable.ic_map else R.drawable.ic_list)
@@ -316,9 +312,10 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
      * Yatay ekranda yükseklik çok az olduğu için dikey düzen sığmıyor
      * (alttaki kart ekranı kaplıyor, butonlar arama çubuğuna biniyor).
      * Ayrı bir layout-land dosyası yazmak yerine aynı görünümleri kodda yeniden yerleştiriyoruz:
-     *  - Arama çubuğu + çipler: sol üst, ekranın yarısı genişliğinde
+     *  - Arama çubuğu: sol üstte dar (en fazla 360dp)
+     *  - Kategori çipleri: arama çubuğunun altında, kaydırmadan hepsi görünsün diye 2 sıraya sarılıyor
      *  - Mekan kartı: sağ tarafta panel, tam açılınca ekranın üstüne kadar çıkabilir
-     *  - Konumum ve + butonları: sol alt (kartla çakışmasın diye)
+     *  - Konumum ve + butonları: sağ altta; kart açılınca kartın soluna kayıyor (updateOverlayPositions)
      */
     private fun applyLandscapeLayout() {
         val density = resources.displayMetrics.density
@@ -327,15 +324,29 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         landscapePanelWidth = minOf((360 * density).toInt(), screenWidthPx / 2)
 
         topBar.layoutParams = (topBar.layoutParams as CoordinatorLayout.LayoutParams).apply {
-            width = screenWidthPx - landscapePanelWidth
+            width = landscapePanelWidth
             gravity = Gravity.TOP or Gravity.START
         }
+
+        // Çipler dikeyde tek satır ve yatay kaydırmalı (HorizontalScrollView içinde).
+        // Kaydırma alanının içinde satır sarmak mümkün olmadığı için ChipGroup'u oradan çıkarıp
+        // doğrudan arama çubuğunun altına koyuyoruz ve birden fazla satıra izin veriyoruz.
+        val chipScroll = categoryGroup.parent as ViewGroup
+        val padding = (16 * density).toInt()
+        chipScroll.removeView(categoryGroup)
+        val topBarGroup = topBar as ViewGroup
+        val index = topBarGroup.indexOfChild(chipScroll)
+        topBarGroup.removeView(chipScroll)
+        categoryGroup.isSingleLine = false
+        categoryGroup.chipSpacingVertical = 0     // iki sıra arası fazla açılmasın
+        categoryGroup.setPadding(padding, 0, padding, 0)
+        topBarGroup.addView(
+            categoryGroup, index,
+            ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+        )
         placeSheet.layoutParams = (placeSheet.layoutParams as CoordinatorLayout.LayoutParams).apply {
             width = landscapePanelWidth
             gravity = Gravity.BOTTOM or Gravity.END
-        }
-        fabColumn.layoutParams = (fabColumn.layoutParams as CoordinatorLayout.LayoutParams).apply {
-            gravity = Gravity.BOTTOM or Gravity.START
         }
     }
 
@@ -345,13 +356,13 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
      */
     private fun updateOverlayPositions() {
         if (isLandscape) {
-            // Yatayda kart sağda, butonlar solda: butonları kaydırmaya gerek yok.
-            // Kart görünüyorsa haritanın sağına kart genişliği kadar boşluk veriyoruz.
-            // Sol boşluk: Google logosu sol alttaki butonların altında kalmasın.
-            // Kart açıkken (bir mekan seçiliyken) sağdan da kart genişliği kadar boşluk.
-            fabColumn.translationY = 0f
+            // Yatayda kart sağda açılıyor. Kart açıkken (bir mekan seçiliyken) sağ alttaki butonlar
+            // kartın soluna kayıyor, haritaya da sağdan kart genişliği kadar boşluk veriliyor
+            // (pin kartın altında kalmasın, boş alanın ortasına gelsin).
             val rightPadding = if (selectedPlaceId != null) landscapePanelWidth else 0
-            map?.setPadding(fabColumn.width, topBar.height, rightPadding, 0)
+            fabColumn.translationY = 0f
+            fabColumn.translationX = -rightPadding.toFloat()
+            map?.setPadding(0, topBar.height, rightPadding, 0)
             return
         }
         val parentHeight = (placeSheet.parent as View).height
