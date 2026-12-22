@@ -43,6 +43,7 @@
 
         <!-- Yeni mekan ekleme / düzenleme -->
         <activity android:name=".addplace.AddPlaceActivity" />
+        <activity android:name=".profile.EditProfileActivity" />
     </application>
 
 </manifest>

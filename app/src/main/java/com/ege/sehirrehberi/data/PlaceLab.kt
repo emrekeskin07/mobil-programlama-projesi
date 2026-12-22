@@ -7,6 +7,7 @@ import com.ege.sehirrehberi.model.Category
 import com.ege.sehirrehberi.model.Place
 import com.ege.sehirrehberi.model.Review
 import com.ege.sehirrehberi.model.User
+import com.ege.sehirrehberi.model.UserProfile
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
@@ -15,6 +16,7 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.SetOptions
 import java.text.Collator
 import java.util.Locale
 import java.util.UUID
@@ -30,6 +32,7 @@ import java.util.UUID
  * Mekanlar     : Firestore "places" koleksiyonu
  * Yorumlar     : Firestore "reviews" koleksiyonu
  * Favoriler    : Firestore "favorites" koleksiyonu (her belge: hangi kullanıcı hangi mekanı favoriledi)
+ * Profil       : Firestore "users/{uid}" belgesi (ad, soyad, yaş, hakkımda, fotoğraf)
  *
  * ---------------- NASIL ÇALIŞIYOR? ----------------
  * Firestore'dan veri okumak internet gerektirdiği için cevap hemen gelmez (asenkron).
@@ -62,6 +65,10 @@ class PlaceLab private constructor() {
     private val reviews = mutableListOf<Review>()
     private val favoriteIds = mutableSetOf<UUID>()   // giriş yapan kullanıcının favori mekanlarının id'leri
 
+    /** Giriş yapan kullanıcının profil bilgileri (Profil ekranında düzenleniyor). */
+    var profile: UserProfile = UserProfile()
+        private set
+
     private val listeners = mutableListOf<Listener>()
     private val registrations = mutableListOf<ListenerRegistration>()  // dinlemeyi durdurmak için
     private var listeningUserId: String? = null
@@ -75,7 +82,7 @@ class PlaceLab private constructor() {
 
     // ===================== DİNLEME (canlı veri) =====================
 
-    /** Giriş yapılınca çağrılır. Üç koleksiyonu dinlemeye başlar. */
+    /** Giriş yapılınca çağrılır. Üç koleksiyonu ve kullanıcının profil belgesini dinlemeye başlar. */
     fun start(userId: String) {
         if (listeningUserId == userId) return    // zaten bu kullanıcı için dinliyoruz
         stop()
@@ -111,6 +118,13 @@ class PlaceLab private constructor() {
                 }
                 notifyListeners()
             }
+
+        // 4) Bu kullanıcının profil belgesi (tek bir belgeyi de koleksiyon gibi dinleyebiliyoruz)
+        registrations += db.collection(USERS).document(userId).addSnapshotListener { snapshot, _ ->
+            if (snapshot == null) return@addSnapshotListener
+            profile = snapshot.toUserProfile()
+            notifyListeners()
+        }
     }
 
     /** Çıkış yapılınca dinlemeyi durdurur ve bellekteki verileri temizler. */
@@ -120,6 +134,7 @@ class PlaceLab private constructor() {
         places.clear()
         reviews.clear()
         favoriteIds.clear()
+        profile = UserProfile()
         isLoaded = false
         listeningUserId = null
     }
@@ -182,6 +197,16 @@ class PlaceLab private constructor() {
 
     private fun FirebaseUser.toAppUser() = User(id = uid, username = email.orEmpty().substringBefore("@"))
 
+    // ===================== PROFİL =====================
+
+    /**
+     * Profili kaydeder. SetOptions.merge(): belgedeki diğer alanlara (kullanıcı adı) dokunmadan
+     * sadece verdiğimiz alanları günceller. merge olmasaydı set() kullanıcı adını silerdi.
+     */
+    fun updateProfile(userId: String, newProfile: UserProfile) {
+        db.collection(USERS).document(userId).set(newProfile.toMap(), SetOptions.merge())
+    }
+
     // ===================== MEKANLAR =====================
 
     /**
@@ -242,6 +267,11 @@ class PlaceLab private constructor() {
 
     fun addReview(review: Review) {
         db.collection(REVIEWS).document(review.id.toString()).set(review.toMap())
+    }
+
+    /** Yorumu siler. Ortalama puan yorumlardan hesaplandığı için ayrıca güncellemeye gerek yok. */
+    fun deleteReview(reviewId: UUID) {
+        db.collection(REVIEWS).document(reviewId.toString()).delete()
     }
 
     /**

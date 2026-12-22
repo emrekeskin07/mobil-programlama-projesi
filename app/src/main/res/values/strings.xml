@@ -141,4 +141,31 @@
     <string name="delete_title">Mekanı sil</string>
     <string name="delete_message">\"%1$s\" silinsin mi? Bu işlem geri alınamaz.</string>
     <string name="place_deleted">Mekan silindi</string>
+    <string name="delete_review_title">Yorumu sil</string>
+    <string name="delete_review_message">Yorumun silinsin mi? Bu işlem geri alınamaz.</string>
+    <string name="review_deleted">Yorum silindi</string>
+
+    <!-- Profil düzenleme -->
+    <string name="title_edit_profile">Profili Düzenle</string>
+    <string name="edit_profile">Profili Düzenle</string>
+    <string name="edit_place">Mekanı düzenle</string>
+    <string name="change_profile_photo">Fotoğrafı değiştir</string>
+    <string name="remove_photo">Fotoğrafı kaldır</string>
+    <string name="profile_photo_description">Profil fotoğrafı</string>
+    <string name="first_name_hint">Ad</string>
+    <string name="last_name_hint">Soyad</string>
+    <string name="age_hint">Yaş</string>
+    <string name="bio_hint">Hakkımda</string>
+    <string name="save">Kaydet</string>
+    <string name="profile_saved">Profil kaydedildi</string>
+    <string name="error_age_invalid">Yaş %1$d ile %2$d arasında olmalı</string>
+    <string name="profile_username_format">\@%1$s</string>
+    <string name="profile_username_age_format">\@%1$s · %2$d yaş</string>
+    <string name="profile_empty_hint">Profilini tamamla: fotoğrafını, adını ve yaşını eklemek için \"Profili Düzenle\"ye bas.</string>
+
+    <!-- Profil sekmeleri -->
+    <string name="my_reviews_title">Yorumlarım</string>
+    <string name="my_places_hint">Haritaya eklediğin mekanlar. Bilgilerini değiştirmek için \"Mekanı düzenle\", kaldırmak için \"Sil\".</string>
+    <string name="my_reviews_hint">Yorum yaptığın mekanlar. Mekanı açmak için dokun, yorumu silmek için basılı tut.</string>
+    <string name="empty_my_reviews">Henüz yorum yapmadın.\nBir mekanın sayfasındaki \"Yorum Yaz\" ile ekleyebilirsin.</string>
 </resources>

@@ -96,6 +96,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     private lateinit var cardDescription: TextView
     private lateinit var cardAddress: TextView
     private lateinit var cardHours: TextView
+    private lateinit var sheetDetails: View
 
     private var map: GoogleMap? = null           // harita henüz hazır değilse null
     private var selectedPlaceId: UUID? = null    // alttaki kartta gösterilen mekan
@@ -158,6 +159,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         cardDescription = view.findViewById(R.id.card_description)
         cardAddress = view.findViewById(R.id.card_address)
         cardHours = view.findViewById(R.id.card_hours)
+        sheetDetails = view.findViewById(R.id.sheet_details)
         viewToggleButton = view.findViewById(R.id.view_toggle_button)
         listContainer = view.findViewById(R.id.list_container)
         exploreList = view.findViewById(R.id.explore_list)
@@ -242,10 +244,12 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
                 // Kullanıcı kartı aşağı çekip kapattıysa seçimi de kaldır
                 if (newState == BottomSheetBehavior.STATE_HIDDEN) selectedPlaceId = null
                 updateOverlayPositions()
+                updateSheetDetails()
             }
 
             override fun onSlide(bottomSheet: View, slideOffset: Float) {
                 updateOverlayPositions()
+                updateSheetDetails(slideOffset)
             }
         })
 
@@ -264,30 +268,52 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
 
         // Görünüm yerleşince butonların ve haritanın kenar boşluklarını ayarla
         view.post { if (isAdded) updateOverlayPositions() }
+
+        // Buton satırının yeri değişince kapalı kart yüksekliğini yeniden hesapla. Değeri layout sırasında
+        // değiştirmemek için post ile hemen sonrasına bırakıyoruz.
+        view.findViewById<View>(R.id.card_button_row).addOnLayoutChangeListener { row, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (top != oldTop || bottom != oldBottom) row.post { updatePeekHeight() }
+        }
+    }
+
+    /**
+     * Kartın alt kısmındaki ek bilgilerin (açıklama, adres, saat) saydamlığı.
+     * slideOffset: kart kapalıyken (peek) 0, tamamen açıkken 1. Yazılar kart yukarı çekildikçe belirginleşir,
+     * kapalıyken hiç görünmez (önceden açıklamanın ilk satırı kartın altından ucundan görünüyordu).
+     * Yatayda kart hep tam açık olduğu için yazılar hep görünür.
+     */
+    private fun updateSheetDetails(slideOffset: Float? = null) {
+        sheetDetails.alpha = when {
+            isLandscape -> 1f
+            slideOffset != null -> slideOffset.coerceIn(0f, 1f)
+            sheetBehavior.state == BottomSheetBehavior.STATE_EXPANDED -> 1f
+            else -> 0f
+        }
     }
 
     /**
      * Kapalı (peek) kartın yüksekliğini içeriğe göre ayarlar: butonların altında 24dp boşluk kalsın.
-     * Sabit bir değer verince uzun isimli (iki satır) mekanlarda butonlar alt menünün arkasına giriyordu.
-     * İçerik değişince kartın yeniden ölçülmesi gerektiği için post ile bir sonraki çizimde hesaplıyoruz.
+     * Sabit bir değer verince uzun isimli (iki satır) mekanlarda ya da telefonun yazı boyutu büyütülünce
+     * butonlar alt menünün arkasına giriyordu.
+     *
+     * Ölçüler ancak görünüm yerleştikten (layout) sonra doğru olduğu için bu fonksiyon buton satırının
+     * OnLayoutChangeListener'ından çağrılıyor (bkz. setUpPlaceSheet): satırın yeri her değiştiğinde
+     * (başka mekan, iki satırlık isim, yazı boyutu) yeniden hesaplanıyor.
      */
     private fun updatePeekHeight() {
-        if (isLandscape) return     // yatayda kapalı durum yok (skipCollapsed)
-        placeSheet.post {
-            if (!isAdded) return@post
-            val buttonRow = placeSheet.findViewById<View>(R.id.card_button_row)
-            // Satırın kartın üstüne göre alt kenarı (iç içe görünümlerin top değerlerini topluyoruz)
-            var bottom = buttonRow.bottom
-            var parent = buttonRow.parent as? View
-            while (parent != null && parent !== placeSheet) {
-                bottom += parent.top
-                parent = parent.parent as? View
-            }
-            val peek = bottom + (24 * resources.displayMetrics.density).toInt()
-            if (sheetBehavior.peekHeight != peek) {
-                sheetBehavior.peekHeight = peek
-                updateOverlayPositions()
-            }
+        if (isLandscape || !isAdded) return     // yatayda kapalı durum yok (skipCollapsed)
+        val buttonRow = placeSheet.findViewById<View>(R.id.card_button_row)
+        // Satırın kartın üstüne göre alt kenarı (iç içe görünümlerin top değerlerini topluyoruz)
+        var bottom = buttonRow.bottom
+        var parent = buttonRow.parent as? View
+        while (parent != null && parent !== placeSheet) {
+            bottom += parent.top
+            parent = parent.parent as? View
+        }
+        val peek = bottom + (24 * resources.displayMetrics.density).toInt()
+        if (sheetBehavior.peekHeight != peek) {
+            sheetBehavior.peekHeight = peek
+            updateOverlayPositions()
         }
     }
 
@@ -617,7 +643,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
             // Sadece HIDDEN'a baksaydık, kart kapanırken başka mekan seçilince kart açılmıyordu.
             sheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
         }
-        updatePeekHeight()
+        updateSheetDetails()
     }
 
     private fun showOpenStatus(textRes: Int, colorRes: Int) {

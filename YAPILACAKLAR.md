@@ -48,6 +48,11 @@ Hiçbir adımda çökme olmadı.
 - ✅ Kategori çipi filtresi, arama ve filtre paneli (4+ puan)
 - ✅ Pine dokununca özet kart açılıyor, "Detaylar" ile detay ekranına gidiliyor
 - ✅ Yorum ekleme: ortalama 4.5'ten 4.3'e doğru güncellendi
+- ✅ Kendi yorumunu silme (22.12): yoruma uzun basınca onaylı silme; başkasının yorumunda çıkmıyor; ortalama 4.3'ten 4.5'e döndü
+- ✅ Profil düzenleme (22.12): fotoğraf (galeriden, 400 px Base64), ad, soyad, yaş (13-120 kontrolü), hakkımda; `users/{uid}` belgesine merge ile yazılıyor
+- ✅ Profil sekmeleri (22.12): "Eklediğim Mekanlar" (Mekanı düzenle / Sil, açıklama yazısıyla) ve "Yorumlarım" (dokununca mekan, basılı tutunca yorum silme); Mekan/Yorum kartları sekmeye, Favori kartı Kaydedilenler'e götürüyor
+- ✅ Keşfet kartı (22.12): kapalıyken açıklama/adres/saat görünmüyor, yukarı çekildikçe beliriyor; kapalı kart yüksekliği yerleşim dinleyicisiyle hesaplanıyor
+- ✅ Ekran testleri (22.12): 1080x2400 / 420dpi (S20 FE ile aynı, 411dp), küçük ekran 360x640dp, yazı boyutu %130, yatay
 - ✅ Favori ekleme / çıkarma, Kaydedilenler listesi anında güncelleniyor
 - ✅ Paylaş (seçici menü) ve Yol Tarifi Al (Google Maps uygulaması açılıyor)
 - ✅ Mekan ekleme (GPS konumu ve mini harita), Profil'de görünme, düzenleme, silme (onaylı)
@@ -70,7 +75,7 @@ Hiçbir adımda çökme olmadı.
 
 ## Test sırasında kalan veriler
 
-- Firestore'da Kordon Köşe Kahve'ye demo hesabıyla eklenmiş **"Test yorumu - emulator"** (4 yıldız) duruyor. Sunumdan önce silinmeli.
+- ~~Firestore'da Kordon Köşe Kahve'ye demo hesabıyla eklenmiş **"Test yorumu - emulator"** duruyor.~~ ✅ **22.12 silindi** (yeni "kendi yorumunu sil" özelliğiyle). Kordon Köşe Kahve yine 4.5 (2 değerlendirme).
 - Test mekânı silindi, favoriler eski haline döndü.
 
 ## Kalan plan

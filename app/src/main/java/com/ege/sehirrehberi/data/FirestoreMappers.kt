@@ -3,6 +3,7 @@ package com.ege.sehirrehberi.data
 import com.ege.sehirrehberi.model.Category
 import com.ege.sehirrehberi.model.Place
 import com.ege.sehirrehberi.model.Review
+import com.ege.sehirrehberi.model.UserProfile
 import com.google.firebase.firestore.DocumentSnapshot
 import java.util.UUID
 
@@ -34,7 +35,32 @@ object Fields {
     const val RATING = "rating"
     const val TEXT = "text"
     const val DATE = "date"
+
+    // users/{uid} belgesindeki profil alanları
+    const val FIRST_NAME = "firstName"
+    const val LAST_NAME = "lastName"
+    const val AGE = "age"
+    const val BIO = "bio"
 }
+
+// ---------------------------- PROFİL ----------------------------
+
+fun UserProfile.toMap(): Map<String, Any?> = mapOf(
+    Fields.FIRST_NAME to firstName,
+    Fields.LAST_NAME to lastName,
+    Fields.AGE to age,                  // Firestore tam sayıları Long olarak saklar
+    Fields.BIO to bio,
+    Fields.PHOTO to photo
+)
+
+/** users/{uid} belgesinden profil. Alan yoksa (profil hiç düzenlenmemişse) boş değerler gelir. */
+fun DocumentSnapshot.toUserProfile(): UserProfile = UserProfile(
+    firstName = getString(Fields.FIRST_NAME).orEmpty(),
+    lastName = getString(Fields.LAST_NAME).orEmpty(),
+    age = getLong(Fields.AGE)?.toInt(),
+    bio = getString(Fields.BIO).orEmpty(),
+    photo = getString(Fields.PHOTO)
+)
 
 // ---------------------------- MEKAN ----------------------------
 

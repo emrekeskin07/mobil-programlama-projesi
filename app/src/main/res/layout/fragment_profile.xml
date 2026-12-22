@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    6. ekran: Profil. Kullanıcı bilgisi, istatistikler ve kullanıcının eklediği mekanlar
-    (düzenle / sil butonlarıyla). Çıkış toolbar menüsünde.
+    6. ekran: Profil.
+    Üstte profil fotoğrafı, ad soyad, kullanıcı adı / yaş, hakkımda ve "Profili Düzenle" butonu.
+    Altında istatistikler, en altta iki sekme: "Eklediğim Mekanlar" (düzenle / sil) ve "Yorumlarım".
+    Çıkış toolbar menüsünde.
+
+    Bütün sayfa NestedScrollView içinde kayıyor: küçük ekranlarda ya da telefonun yazı boyutu
+    büyütüldüğünde üst kısım ekranı kaplasa bile listeye ulaşılabilsin diye.
+    RecyclerView nestedScrollingEnabled=false: kendi başına değil, sayfayla birlikte kaysın.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -15,6 +21,18 @@
         android:layout_height="?attr/actionBarSize"
         app:title="@string/title_profile" />
 
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/profile_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="12dp">
+
     <!-- Kullanıcı kartı -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -24,51 +42,94 @@
         android:paddingStart="16dp"
         android:paddingEnd="16dp">
 
-        <TextView
-            android:id="@+id/profile_avatar"
-            android:layout_width="64dp"
-            android:layout_height="64dp"
-            android:background="@drawable/bg_avatar"
-            android:gravity="center"
-            android:textAppearance="?attr/textAppearanceHeadlineSmall"
-            android:textColor="?attr/colorOnPrimaryContainer" />
+        <!-- Fotoğraf yoksa baş harf görünür, varsa fotoğraf onun üstünü kaplar -->
+        <FrameLayout
+            android:layout_width="80dp"
+            android:layout_height="80dp">
+
+            <TextView
+                android:id="@+id/profile_avatar"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_avatar"
+                android:gravity="center"
+                android:textAppearance="?attr/textAppearanceHeadlineMedium"
+                android:textColor="?attr/colorOnPrimaryContainer" />
+
+            <com.google.android.material.imageview.ShapeableImageView
+                android:id="@+id/profile_photo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@string/profile_photo_description"
+                android:scaleType="centerCrop"
+                android:visibility="gone"
+                app:shapeAppearanceOverlay="@style/ShapeAppearance.LetsMeet.Circle" />
+        </FrameLayout>
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
+            android:layout_weight="1"
             android:orientation="vertical">
 
+            <!-- Ad soyad girildiyse ad soyad, girilmediyse kullanıcı adı -->
             <TextView
-                android:id="@+id/profile_username"
+                android:id="@+id/profile_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:maxLines="2"
                 android:textAppearance="?attr/textAppearanceTitleLarge" />
 
+            <!-- "@demo · 23 yaş" -->
             <TextView
+                android:id="@+id/profile_subtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/profile_member"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- İstatistikler: üç küçük kart -->
+    <!-- Hakkımda. Profil boşsa "profilini tamamla" ipucu gösteriliyor. -->
+    <TextView
+        android:id="@+id/profile_bio"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="16dp"
+        android:textAppearance="?attr/textAppearanceBodyMedium" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/edit_profile_button"
+        style="@style/Widget.Material3.Button.OutlinedButton.Icon"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="16dp"
+        android:text="@string/edit_profile"
+        app:icon="@drawable/ic_person" />
+
+    <!-- İstatistikler: üç küçük kart. Mekan ve Yorum kartına basınca ilgili sekme açılır. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="12dp"
         android:orientation="horizontal"
         android:paddingStart="12dp"
         android:paddingEnd="12dp">
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/stat_favorites_card"
             style="@style/Widget.Material3.CardView.Filled"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_margin="4dp"
-            android:layout_weight="1">
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -87,17 +148,21 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="@string/stat_favorites"
                     android:textAppearance="?attr/textAppearanceLabelMedium" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/stat_places_card"
             style="@style/Widget.Material3.CardView.Filled"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_margin="4dp"
-            android:layout_weight="1">
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -116,17 +181,21 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="@string/stat_places"
                     android:textAppearance="?attr/textAppearanceLabelMedium" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
+            android:id="@+id/stat_reviews_card"
             style="@style/Widget.Material3.CardView.Filled"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_margin="4dp"
-            android:layout_weight="1">
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -145,42 +214,61 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="@string/stat_reviews"
                     android:textAppearance="?attr/textAppearanceLabelMedium" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="20dp"
-        android:text="@string/my_places_title"
-        android:textAppearance="?attr/textAppearanceTitleMedium" />
-
-    <FrameLayout
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/profile_tabs"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        app:tabGravity="fill"
+        app:tabMode="fixed">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/my_places_recycler_view"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:padding="12dp" />
-
-        <TextView
-            android:id="@+id/empty_my_places_text"
+        <com.google.android.material.tabs.TabItem
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:gravity="center"
-            android:padding="32dp"
-            android:text="@string/empty_my_places"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:visibility="gone" />
-    </FrameLayout>
+            android:text="@string/my_places_title" />
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/my_reviews_title" />
+    </com.google.android.material.tabs.TabLayout>
+
+    <!-- Sekmenin ne işe yaradığını anlatan kısa yazı -->
+    <TextView
+        android:id="@+id/profile_tab_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="16dp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorOnSurfaceVariant" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/my_places_recycler_view"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:nestedScrollingEnabled="false"
+        android:paddingStart="12dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="12dp" />
+
+    <TextView
+        android:id="@+id/empty_my_places_text"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:padding="32dp"
+        android:textAppearance="?attr/textAppearanceBodyLarge"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:visibility="gone" />
+    </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 </LinearLayout>

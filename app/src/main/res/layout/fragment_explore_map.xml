@@ -357,35 +357,45 @@
                     android:text="@string/details_button" />
             </LinearLayout>
 
-            <!-- Kart yukarı çekilince görünen ek bilgiler -->
-            <TextView
-                android:id="@+id/card_description"
+            <!--
+                Kart yukarı çekilince görünen ek bilgiler. Kart kapalıyken (peek) bu kısmın üst kenarı
+                ucundan görünmesin diye saydamlığı kartın ne kadar açıldığına bağlı (bkz. updateSheetDetails).
+            -->
+            <LinearLayout
+                android:id="@+id/sheet_details"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:textAppearance="?attr/textAppearanceBodyMedium" />
+                android:orientation="vertical">
 
-            <TextView
-                android:id="@+id/card_address"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:drawablePadding="8dp"
-                android:gravity="center_vertical"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                app:drawableStartCompat="@drawable/ic_place"
-                app:drawableTint="?attr/colorPrimary" />
+                <TextView
+                    android:id="@+id/card_description"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium" />
 
-            <TextView
-                android:id="@+id/card_hours"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:drawablePadding="8dp"
-                android:gravity="center_vertical"
-                android:textAppearance="?attr/textAppearanceBodyMedium"
-                app:drawableStartCompat="@drawable/ic_schedule"
-                app:drawableTint="?attr/colorPrimary" />
+                <TextView
+                    android:id="@+id/card_address"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:drawablePadding="8dp"
+                    android:gravity="center_vertical"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    app:drawableStartCompat="@drawable/ic_place"
+                    app:drawableTint="?attr/colorPrimary" />
+
+                <TextView
+                    android:id="@+id/card_hours"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:drawablePadding="8dp"
+                    android:gravity="center_vertical"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    app:drawableStartCompat="@drawable/ic_schedule"
+                    app:drawableTint="?attr/colorPrimary" />
+            </LinearLayout>
         </LinearLayout>
         </androidx.core.widget.NestedScrollView>
     </com.google.android.material.card.MaterialCardView>

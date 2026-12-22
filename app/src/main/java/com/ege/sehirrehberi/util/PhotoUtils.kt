@@ -65,8 +65,8 @@ object PhotoUtils {
     }
 
     /** Dosyadaki fotoğrafı küçültür, JPEG olarak sıkıştırır ve Base64 metnine çevirir. */
-    fun encodeToBase64(path: String): String? {
-        val bitmap = getScaledBitmap(path, MAX_PHOTO_SIZE) ?: return null
+    fun encodeToBase64(path: String, maxSize: Int = MAX_PHOTO_SIZE): String? {
+        val bitmap = getScaledBitmap(path, maxSize) ?: return null
         return encodeBitmap(bitmap)
     }
 

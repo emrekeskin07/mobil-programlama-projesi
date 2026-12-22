@@ -30,6 +30,7 @@ import com.google.android.material.appbar.CollapsingToolbarLayout
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
 import java.text.DateFormat
 import java.util.Date
@@ -280,7 +281,32 @@ class PlaceDetailFragment : Fragment() {
             dateText.text = DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(review.date))
             bodyText.text = review.text
             bodyText.visibility = if (review.text.isBlank()) View.GONE else View.VISIBLE
+
+            // Kullanıcı kendi yorumuna uzun basınca silebilir. Başkasının yorumunda uzun basma bir şey yapmaz.
+            if (review.userId == Session.currentUser?.id) {
+                itemView.setOnLongClickListener {
+                    confirmDeleteReview(review)
+                    true
+                }
+            } else {
+                itemView.setOnLongClickListener(null)
+                itemView.isLongClickable = false
+            }
         }
+    }
+
+    /** Hafta 6: Silmeden önce onay sor (Profil'deki mekan silme diyaloğuyla aynı yapı). */
+    private fun confirmDeleteReview(review: Review) {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.delete_review_title)
+            .setMessage(R.string.delete_review_message)
+            .setPositiveButton(R.string.delete) { _, _ ->
+                PlaceLab.get(requireContext()).deleteReview(review.id)
+                toast(R.string.review_deleted)
+                // updateUI() çağırmaya gerek yok: Firestore silinen yorumu dinleyiciye bildirecek
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     /** Yorum listesini RecyclerView'a bağlayan Adapter. */
