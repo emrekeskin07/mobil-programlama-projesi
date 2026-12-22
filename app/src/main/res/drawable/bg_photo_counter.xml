@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fotoğrafların üstündeki yarı saydam koyu hap: galerideki "1 / 3" sayacı, "Kapak" etiketi, kaldır butonu -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#99000000" />
+    <corners android:radius="100dp" />
+</shape>

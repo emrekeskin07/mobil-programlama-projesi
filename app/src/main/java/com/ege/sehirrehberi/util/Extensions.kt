@@ -15,6 +15,11 @@ fun Fragment.toast(@StringRes messageId: Int) {
     Toast.makeText(requireContext(), messageId, Toast.LENGTH_SHORT).show()
 }
 
+/** İçinde sayı gibi değişen bir kısım olan mesajlar için: toast(getString(R.string.x, 4)) */
+fun Fragment.toast(message: CharSequence) {
+    Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+}
+
 /** Hafta 6: Toolbar'daki alt başlık (subtitle). CriminalIntent'teki updateSubtitle() ile aynı iş. */
 fun Fragment.setToolbarSubtitle(subtitle: CharSequence?) {
     (activity as? AppCompatActivity)?.supportActionBar?.subtitle = subtitle

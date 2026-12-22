@@ -3,6 +3,8 @@ package com.ege.sehirrehberi.addplace
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -10,14 +12,18 @@ import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.AutoCompleteTextView
 import android.widget.EditText
+import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.ege.sehirrehberi.R
 import com.ege.sehirrehberi.data.PlaceLab
 import com.ege.sehirrehberi.data.Session
 import com.ege.sehirrehberi.model.Category
+import com.ege.sehirrehberi.model.MAX_PLACE_PHOTOS
 import com.ege.sehirrehberi.model.Place
 import com.ege.sehirrehberi.util.LocationHelper
 import com.ege.sehirrehberi.util.PhotoUtils
@@ -42,8 +48,13 @@ import java.util.UUID
  *
  * Konum iki yoldan seçilir: haritaya dokunmak ya da "Mevcut Konumumu Kullan".
  * Kategori, açılır menüden (exposed dropdown: TextInputLayout + AutoCompleteTextView) seçilir.
- * Fotoğraf galeriden seçilir (Hafta 9: implicit intent + startActivityForResult,
- * CriminalIntent'te rehberden şüpheli seçmekle aynı yapı).
+ * Fotoğraflar galeriden seçilir (Hafta 9: implicit intent + startActivityForResult,
+ * CriminalIntent'te rehberden şüpheli seçmekle aynı yapı). En fazla MAX_PLACE_PHOTOS fotoğraf eklenebilir,
+ * seçilenler yatay bir RecyclerView'da (Hafta 4) küçük resim olarak görünür.
+ *
+ * Fotoğraflar kaydedilene kadar uygulamanın geçici klasöründe dosya olarak duruyor. Düzenleme modunda
+ * mekanın kayıtlı fotoğrafları da açılışta dosyaya yazılıyor; böylece hepsi aynı şekilde işleniyor
+ * ve ekran dönünce Bundle'a sadece dosya yollarını koymak yetiyor (fotoğrafın kendisi Bundle'a sığmaz).
  */
 class AddPlaceFragment : Fragment(), OnMapReadyCallback {
 
@@ -54,14 +65,14 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
     private var selectedLatLng: LatLng? = null
     private var eventDate: Long? = null
     private var selectedCategory: Category = Category.KAFE
-    private var pendingPhotoPath: String? = null  // yeni seçilen ama henüz kaydedilmemiş fotoğrafın geçici dosyası
+    private var photoPaths = ArrayList<String>()  // şeritteki fotoğrafların geçici dosyaları, ilki kapak
 
     private var placeToEdit: Place? = null        // düzenleme modunda formu doldurmak için
     private var map: GoogleMap? = null
     private var selectionMarker: Marker? = null
 
-    private lateinit var photoPreview: ImageView
-    private lateinit var photoPlaceholder: View
+    private lateinit var photoRecyclerView: RecyclerView
+    private lateinit var photoAdapter: PhotoStripAdapter
     private lateinit var categoryDropdown: AutoCompleteTextView
     private lateinit var nameLayout: TextInputLayout
     private lateinit var nameField: EditText
@@ -92,7 +103,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
                 eventDate = savedInstanceState.getLong(KEY_EVENT_DATE)
             }
             selectedCategory = Category.valueOf(savedInstanceState.getString(KEY_CATEGORY, Category.KAFE.name))
-            pendingPhotoPath = savedInstanceState.getString(KEY_PENDING_PHOTO)
+            photoPaths = savedInstanceState.getStringArrayList(KEY_PHOTO_PATHS) ?: ArrayList()
         } else if (argId != null) {
             // Düzenleme modu: mekanı PlaceLab'dan yükle
             placeId = UUID.fromString(argId)
@@ -100,6 +111,11 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
                 selectedLatLng = LatLng(place.latitude, place.longitude)
                 eventDate = place.eventDate
                 selectedCategory = place.category
+                // Kayıtlı fotoğrafları dosyaya aç (bkz. sınıfın açıklaması)
+                for (photo in place.photos) {
+                    val file = newPhotoFile()
+                    if (PhotoUtils.writeBase64ToFile(photo, file)) photoPaths += file.path
+                }
             }
         } else {
             // Yeni mekan: id'yi baştan oluşturuyoruz
@@ -115,8 +131,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         val view = inflater.inflate(R.layout.fragment_add_place, container, false)
         requireActivity().setTitle(if (isEditMode) R.string.title_edit_place else R.string.title_add_place)
 
-        photoPreview = view.findViewById(R.id.photo_preview)
-        photoPlaceholder = view.findViewById(R.id.photo_placeholder)
+        photoRecyclerView = view.findViewById(R.id.photo_recycler_view)
         categoryDropdown = view.findViewById(R.id.category_dropdown)
         nameLayout = view.findViewById(R.id.place_name_layout)
         nameField = view.findViewById(R.id.place_name_field)
@@ -149,7 +164,11 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
             }
         }
 
-        view.findViewById<View>(R.id.photo_box).setOnClickListener { pickPhoto() }
+        // Hafta 4: RecyclerView. Bu sefer satırları yan yana dizen (HORIZONTAL) bir LayoutManager kullanıyoruz.
+        view.findViewById<TextView>(R.id.photos_hint).text = getString(R.string.photos_hint, MAX_PLACE_PHOTOS)
+        photoRecyclerView.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        photoAdapter = PhotoStripAdapter()
+        photoRecyclerView.adapter = photoAdapter
         view.findViewById<MaterialButton>(R.id.use_location_button).setOnClickListener {
             if (LocationHelper.hasPermission(requireContext())) {
                 useCurrentLocation()
@@ -171,7 +190,6 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
 
         updateLocationText()
         updateEventDateButton()
-        showCurrentPhoto()
 
         return view
     }
@@ -183,19 +201,6 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
         super.onViewStateRestored(savedInstanceState)
         categoryDropdown.setText(selectedCategory.label, false)
-    }
-
-    /** Yeni fotoğraf seçildiyse onu, seçilmediyse mekanın kayıtlı fotoğrafını gösterir. */
-    private fun showCurrentPhoto() {
-        val pending = pendingPhotoPath
-        val savedPhoto = PlaceLab.get(requireContext()).getPlace(placeId)?.photo
-        when {
-            pending != null -> PhotoUtils.showPhotoFile(photoPreview, pending)
-            savedPhoto != null -> PhotoUtils.showPhoto(photoPreview, savedPhoto, selectedCategory)
-            else -> photoPreview.setImageDrawable(null)
-        }
-        // Fotoğraf yoksa ortadaki "Fotoğraf Ekle" yazısı görünsün
-        photoPlaceholder.visibility = if (pending == null && savedPhoto == null) View.VISIBLE else View.GONE
     }
 
     override fun onMapReady(googleMap: GoogleMap) {
@@ -266,10 +271,24 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
 
     // ===================== FOTOĞRAF (Hafta 9: implicit intent ile başka uygulamadan veri alma) =====================
 
+    /** Geçici klasörde yeni, benzersiz adlı bir fotoğraf dosyası. */
+    private fun newPhotoFile(): File {
+        val folder = File(requireContext().cacheDir, PHOTO_FOLDER).apply { mkdirs() }
+        return File(folder, "IMG_${UUID.randomUUID()}.jpg")
+    }
+
     @Suppress("DEPRECATION")
     private fun pickPhoto() {
-        // "Bana bir resim ver" diyoruz, galeri ya da dosya uygulaması açılıyor
-        val pickIntent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
+        if (photoPaths.size >= MAX_PLACE_PHOTOS) {
+            toast(getString(R.string.photo_limit_reached, MAX_PLACE_PHOTOS))
+            return
+        }
+        // "Bana bir resim ver" diyoruz, galeri ya da dosya uygulaması açılıyor.
+        // EXTRA_ALLOW_MULTIPLE: galeri izin veriyorsa birden fazla fotoğraf aynı anda seçilebilir.
+        val pickIntent = Intent(Intent.ACTION_GET_CONTENT).apply {
+            type = "image/*"
+            putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        }
         try {
             startActivityForResult(Intent.createChooser(pickIntent, getString(R.string.pick_photo)), REQUEST_PHOTO)
         } catch (e: ActivityNotFoundException) {
@@ -292,17 +311,109 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
                 eventDate = data.getLongExtra(DatePickerFragment.EXTRA_DATE, System.currentTimeMillis())
                 updateEventDateButton()
             }
-            REQUEST_PHOTO -> {
-                val uri = data.data ?: return
-                // Önce geçici dosyaya kopyalıyoruz. Kullanıcı "Kaydet"e basmazsa eski fotoğraf bozulmasın.
-                val tempFile = File(requireContext().cacheDir, "IMG_${placeId}_tmp.jpg")
-                if (PhotoUtils.copyToFile(requireContext(), uri, tempFile)) {
-                    pendingPhotoPath = tempFile.path
-                    showCurrentPhoto()
-                } else {
-                    toast(R.string.photo_copy_failed)
-                }
+            REQUEST_PHOTO -> addPickedPhotos(data)
+        }
+    }
+
+    /**
+     * Galeriden dönen fotoğrafları şeride ekler. Tek fotoğraf seçildiyse adresi data.data'da,
+     * birden fazla seçildiyse data.clipData'da geliyor.
+     */
+    private fun addPickedPhotos(data: Intent) {
+        val uris = mutableListOf<Uri>()
+        val clipData = data.clipData
+        if (clipData != null) {
+            for (i in 0 until clipData.itemCount) uris += clipData.getItemAt(i).uri
+        } else {
+            data.data?.let { uris += it }
+        }
+
+        val freeSlots = MAX_PLACE_PHOTOS - photoPaths.size
+        if (uris.size > freeSlots) toast(getString(R.string.photo_limit_reached, MAX_PLACE_PHOTOS))
+
+        for (uri in uris.take(freeSlots)) {
+            // Önce geçici dosyaya kopyalıyoruz. Kullanıcı "Kaydet"e basmazsa mekanın fotoğrafları değişmesin.
+            val file = newPhotoFile()
+            if (PhotoUtils.copyToFile(requireContext(), uri, file)) {
+                photoPaths += file.path
+            } else {
+                toast(R.string.photo_copy_failed)
             }
+        }
+        photoAdapter.notifyDataSetChanged()
+        photoRecyclerView.scrollToPosition(photoAdapter.itemCount - 1)
+    }
+
+    private fun removePhoto(position: Int) {
+        File(photoPaths.removeAt(position)).delete()
+        photoAdapter.notifyDataSetChanged()
+    }
+
+    /** Uzun basılan fotoğrafı başa alır: kapak fotoğrafı olur. */
+    private fun makeCover(position: Int) {
+        if (position == 0) return
+        photoPaths.add(0, photoPaths.removeAt(position))
+        photoAdapter.notifyDataSetChanged()
+        photoRecyclerView.scrollToPosition(0)
+    }
+
+    // ===================== FOTOĞRAF ŞERİDİ (Hafta 4: RecyclerView, Adapter, ViewHolder) =====================
+
+    /** Şeritteki bir fotoğraf: küçük resim, kaldır butonu ve ilk fotoğrafta "Kapak" etiketi. */
+    private inner class PhotoHolder(view: View) : RecyclerView.ViewHolder(view) {
+        private val imageView: ImageView = view.findViewById(R.id.thumb_photo)
+        private val coverLabel: View = view.findViewById(R.id.thumb_cover_label)
+
+        init {
+            // bindingAdapterPosition: satırın listedeki güncel sırası (silme ve taşımadan sonra da doğru)
+            view.findViewById<ImageButton>(R.id.thumb_remove_button).setOnClickListener {
+                bindingAdapterPosition.takeIf { it != RecyclerView.NO_POSITION }?.let { removePhoto(it) }
+            }
+            view.setOnLongClickListener {
+                bindingAdapterPosition.takeIf { it != RecyclerView.NO_POSITION }?.let { makeCover(it) }
+                true
+            }
+        }
+
+        fun bind(bitmap: Bitmap?, isCover: Boolean) {
+            imageView.setImageBitmap(bitmap)
+            coverLabel.visibility = if (isCover) View.VISIBLE else View.GONE
+        }
+    }
+
+    /**
+     * Şeridin Adapter'ı. İki çeşit satır var (view type): fotoğraflar ve en sondaki "Fotoğraf Ekle" kutusu.
+     * Sınıra ulaşılınca ekleme kutusu gösterilmiyor.
+     */
+    private inner class PhotoStripAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+
+        // Küçük resimleri her kaydırmada dosyadan tekrar açmamak için: dosya yolu -> küçük resim
+        private val thumbnails = HashMap<String, Bitmap?>()
+
+        private val showAddButton: Boolean
+            get() = photoPaths.size < MAX_PLACE_PHOTOS
+
+        override fun getItemCount(): Int = photoPaths.size + if (showAddButton) 1 else 0
+
+        override fun getItemViewType(position: Int): Int =
+            if (position < photoPaths.size) TYPE_PHOTO else TYPE_ADD
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inflater = LayoutInflater.from(parent.context)
+            return if (viewType == TYPE_PHOTO) {
+                PhotoHolder(inflater.inflate(R.layout.list_item_photo_thumb, parent, false))
+            } else {
+                val view = inflater.inflate(R.layout.list_item_photo_add, parent, false)
+                view.setOnClickListener { pickPhoto() }
+                object : RecyclerView.ViewHolder(view) {}
+            }
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            if (holder !is PhotoHolder) return
+            val path = photoPaths[position]
+            val bitmap = thumbnails.getOrPut(path) { PhotoUtils.getScaledBitmap(path, THUMBNAIL_SIZE) }
+            holder.bind(bitmap, isCover = position == 0)
         }
     }
 
@@ -331,12 +442,9 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         val placeLab = PlaceLab.get(requireContext())
         val existing = placeLab.getPlace(placeId)   // düzenleme modunda mekanın kayıtlı hali
 
-        // Yeni fotoğraf seçildiyse küçültüp Base64 metnine çevir, seçilmediyse eski fotoğraf kalsın
-        var photo = existing?.photo
-        pendingPhotoPath?.let { tempPath ->
-            photo = PhotoUtils.encodeToBase64(tempPath) ?: photo
-            File(tempPath).delete()
-        }
+        // Şeritteki fotoğrafları sırasıyla küçültüp Base64 metnine çevir (ilki kapak olur)
+        val photos = photoPaths.mapNotNull { PhotoUtils.encodeToBase64(it) }
+        deletePhotoFiles()
 
         val place = Place(
             id = placeId,
@@ -347,7 +455,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
             openingHours = hoursField.text.toString().trim(),
             latitude = latLng.latitude,
             longitude = latLng.longitude,
-            photo = photo,
+            photos = photos,
             eventDate = if (category.isEvent) eventDate else null,
             // Düzenlemede mekanın sahibi değişmesin
             ownerId = existing?.ownerId ?: user.id
@@ -375,7 +483,20 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         }
         eventDate?.let { outState.putLong(KEY_EVENT_DATE, it) }
         outState.putString(KEY_CATEGORY, selectedCategory.name)
-        outState.putString(KEY_PENDING_PHOTO, pendingPhotoPath)
+        outState.putStringArrayList(KEY_PHOTO_PATHS, photoPaths)
+    }
+
+    /**
+     * Ekran kapanıyorsa (geri tuşu ya da kaydet) geçici fotoğraf dosyalarını sil.
+     * Ekran sadece döndürülüyorsa silmiyoruz, çünkü yeni fragment aynı dosyaları kullanacak.
+     */
+    override fun onDestroy() {
+        super.onDestroy()
+        if (requireActivity().isFinishing) deletePhotoFiles()
+    }
+
+    private fun deletePhotoFiles() {
+        photoPaths.forEach { File(it).delete() }
     }
 
     companion object {
@@ -389,7 +510,12 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         private const val KEY_LNG = "lng"
         private const val KEY_EVENT_DATE = "event_date"
         private const val KEY_CATEGORY = "category"
-        private const val KEY_PENDING_PHOTO = "pending_photo"
+        private const val KEY_PHOTO_PATHS = "photo_paths"
+
+        private const val PHOTO_FOLDER = "place_photos"   // cacheDir içindeki geçici klasör
+        private const val THUMBNAIL_SIZE = 300             // şeritteki küçük resimlerin piksel boyutu
+        private const val TYPE_PHOTO = 0
+        private const val TYPE_ADD = 1
 
         /** placeId null ise yeni mekan, değilse düzenleme. */
         fun newInstance(placeId: UUID?): AddPlaceFragment {

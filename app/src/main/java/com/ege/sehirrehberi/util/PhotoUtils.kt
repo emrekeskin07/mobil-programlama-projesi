@@ -20,7 +20,8 @@ import java.io.File
  * Fotoğrafları nerede saklıyoruz?
  * Firebase Storage ücretli plana geçmeyi gerektirdiği için fotoğrafı küçültüp JPEG olarak sıkıştırıyor,
  * sonra Base64 ile metne çevirip mekan belgesinin içine ("photo" alanı) yazıyoruz.
- * Firestore'da bir belge en fazla 1 MB olabilir; 800 piksele küçültülmüş bir fotoğraf ~100 KB tutar.
+ * Firestore'da bir belge en fazla 1 MB olabilir; 800 piksele küçültülmüş bir fotoğraf ~100 KB tutar
+ * (Base64 metni ~130 KB). Bu yüzden bir mekana en fazla 4 fotoğraf eklenebiliyor (MAX_PLACE_PHOTOS).
  */
 object PhotoUtils {
 
@@ -64,10 +65,35 @@ object PhotoUtils {
         return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sampleSize })
     }
 
-    /** Dosyadaki fotoğrafı küçültür, JPEG olarak sıkıştırır ve Base64 metnine çevirir. */
+    /**
+     * Dosyadaki fotoğrafı küçültür, JPEG olarak sıkıştırır ve Base64 metnine çevirir.
+     * Fotoğraf zaten yeterince küçük bir JPEG ise (ör. düzenlenen mekanın daha önce kaydedilmiş fotoğrafı)
+     * tekrar sıkıştırmadan olduğu gibi çeviriyoruz. Yoksa her düzenlemede kalite biraz daha düşerdi.
+     */
     fun encodeToBase64(path: String, maxSize: Int = MAX_PHOTO_SIZE): String? {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, options)
+        val alreadySmall = options.outWidth in 1..maxSize && options.outHeight in 1..maxSize
+        if (alreadySmall && options.outMimeType == "image/jpeg") {
+            return try {
+                Base64.encodeToString(File(path).readBytes(), Base64.NO_WRAP)
+            } catch (e: Exception) {
+                null
+            }
+        }
         val bitmap = getScaledBitmap(path, maxSize) ?: return null
         return encodeBitmap(bitmap)
+    }
+
+    /**
+     * Kayıtlı (Base64) fotoğrafı dosyaya yazar. Mekan düzenlenirken eski fotoğraflar da yeni seçilenler gibi
+     * dosya olarak tutuluyor; böylece ekran dönünce sadece dosya yollarını saklamak yetiyor.
+     */
+    fun writeBase64ToFile(photo: String, destination: File): Boolean = try {
+        destination.writeBytes(Base64.decode(photo, Base64.NO_WRAP))
+        true
+    } catch (e: Exception) {   // metin bozuksa ya da dosya yazılamazsa
+        false
     }
 
     /** Uygulamanın içindeki bir resmi (res/drawable-nodpi) Base64'e çevirir. Hazır veriler için. */
@@ -102,6 +128,11 @@ object PhotoUtils {
     fun showPhotoFile(imageView: ImageView, path: String?) {
         val bitmap = path?.let { if (File(it).exists()) getScaledBitmap(it, MAX_PHOTO_SIZE) else null }
         showBitmap(imageView, bitmap, null)
+    }
+
+    /** Önceden çözülmüş resmi gösterir, resim yoksa kategorinin ikonunu (detaydaki galeri için). */
+    fun showBitmap(imageView: ImageView, bitmap: Bitmap?, category: Category) {
+        showBitmap(imageView, bitmap, category.iconRes)
     }
 
     private fun showBitmap(imageView: ImageView, bitmap: Bitmap?, @DrawableRes placeholderRes: Int?) {

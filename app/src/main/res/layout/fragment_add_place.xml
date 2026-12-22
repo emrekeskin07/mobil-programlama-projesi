@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     4. ekran: Yeni mekan ekleme / düzenleme.
-    Widget'lar: MaterialCardView (fotoğraf alanı), AutoCompleteTextView (açılır kategori menüsü),
+    Widget'lar: yatay RecyclerView (fotoğraf şeridi), MaterialCardView (harita), AutoCompleteTextView (açılır kategori menüsü),
     TextInputLayout + TextInputEditText, MaterialButton, haritanın küçük önizlemesi.
 -->
 <androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
@@ -15,48 +15,29 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Fotoğraf alanı: dokununca galeri açılır -->
-        <FrameLayout
-            android:id="@+id/photo_box"
+        <!-- Fotoğraf şeridi: yatay RecyclerView. Seçilen fotoğraflar ve sonda "Fotoğraf Ekle" kutusu. -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/photos_header"
+            android:textAppearance="?attr/textAppearanceTitleMedium" />
+
+        <TextView
+            android:id="@+id/photos_hint"
             android:layout_width="match_parent"
-            android:layout_height="180dp"
-            android:background="@drawable/bg_dashed_box"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textAppearance="?attr/textAppearanceBodySmall"
+            android:textColor="?attr/colorOnSurfaceVariant" />
 
-            <com.google.android.material.imageview.ShapeableImageView
-                android:id="@+id/photo_preview"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:contentDescription="@string/place_photo_description"
-                android:scaleType="centerCrop"
-                app:shapeAppearanceOverlay="@style/ShapeAppearance.LetsMeet.Rounded" />
-
-            <LinearLayout
-                android:id="@+id/photo_placeholder"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
-
-                <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:importantForAccessibility="no"
-                    android:src="@drawable/ic_camera"
-                    app:tint="?attr/colorOnSurfaceVariant" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="@string/add_photo"
-                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                    android:textColor="?attr/colorOnSurfaceVariant" />
-            </LinearLayout>
-        </FrameLayout>
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/photo_recycler_view"
+            android:layout_width="match_parent"
+            android:layout_height="120dp"
+            android:layout_marginTop="8dp"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            android:overScrollMode="never" />
 
         <!-- Exposed dropdown menu: TextInputLayout + AutoCompleteTextView ile açılır liste -->
         <com.google.android.material.textfield.TextInputLayout

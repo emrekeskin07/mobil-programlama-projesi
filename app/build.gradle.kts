@@ -53,6 +53,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")          // AppCompatActivity, AlertDialog, Toolbar
     implementation("androidx.fragment:fragment-ktx:1.8.5")        // Fragment, DialogFragment, FragmentManager
     implementation("androidx.recyclerview:recyclerview:1.3.2")    // RecyclerView, Adapter, ViewHolder
+    implementation("androidx.viewpager2:viewpager2:1.1.0")        // Hafta 5: ViewPager (detaydaki fotoğraf galerisi)
     implementation("androidx.constraintlayout:constraintlayout:2.2.0")
 
     // Material Design 3 widget'ları: MaterialButton, TextInputLayout, Chip, BottomNavigationView,

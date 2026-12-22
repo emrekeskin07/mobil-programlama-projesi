@@ -3,6 +3,10 @@ package com.ege.sehirrehberi.model
 import java.util.Calendar
 import java.util.UUID
 
+// Bir mekana eklenebilecek en fazla fotoğraf. Fotoğraflar belgenin içinde durduğu için
+// Firestore'un 1 MB belge sınırını aşmamak gerekiyor (bkz. PhotoUtils). firestore.rules'ta da aynı sınır var.
+const val MAX_PLACE_PHOTOS = 4
+
 /**
  * Haritada gösterilen mekan ya da etkinlik. Hafta 2'deki MVC yapısında "Model" katmanı.
  * CriminalIntent'teki Crime sınıfının bu projedeki karşılığı.
@@ -19,10 +23,14 @@ data class Place(
     var openingHours: String = "",
     var latitude: Double = 0.0,
     var longitude: Double = 0.0,
-    var photo: String? = null,      // küçültülmüş fotoğrafın Base64 metni, yoksa null (bkz. PhotoUtils)
+    var photos: List<String> = emptyList(),  // küçültülmüş fotoğrafların Base64 metinleri, ilki kapak (bkz. PhotoUtils)
     var eventDate: Long? = null,    // sadece konser/sergi için, milisaniye cinsinden tarih
     var ownerId: String? = null     // mekanı ekleyen kullanıcının id'si (Firebase uid)
 ) {
+
+    /** Kapak fotoğrafı: listelerde, haritadaki kartta ve küçük resimlerde gösterilen ilk fotoğraf. */
+    val photo: String?
+        get() = photos.firstOrNull()
 
     /**
      * Mekan şu an açık mı? Çalışma saatleri "09:00 - 22:00" biçiminde olmalı.

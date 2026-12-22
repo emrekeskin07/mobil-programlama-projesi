@@ -110,7 +110,8 @@ object SeedData {
         val can = userIds.getValue("can")
 
         // Uygulamanın içindeki fotoğrafı Base64 metnine çevirir (Firestore'a yazmak için)
-        fun photo(@DrawableRes resId: Int): String? = PhotoUtils.encodeResourceToBase64(context, resId)
+        fun photo(@DrawableRes resId: Int): List<String> =
+            listOfNotNull(PhotoUtils.encodeResourceToBase64(context, resId))
 
         // ---- Mekanlar ve etkinlikler ----
         val kordonKahve = Place(
@@ -122,7 +123,7 @@ object SeedData {
             address = "Alsancak, Konak / İzmir",
             openingHours = "08:00 - 23:00",
             latitude = 38.4389, longitude = 27.1418,
-            photo = photo(R.drawable.seed_kordon_kahve),
+            photos = photo(R.drawable.seed_kordon_kahve),
             ownerId = ayse
         )
         val kitapKafe = Place(
@@ -133,7 +134,7 @@ object SeedData {
             address = "Bornova Merkez, İzmir",
             openingHours = "09:00 - 00:00",
             latitude = 38.4665, longitude = 27.2180,
-            photo = photo(R.drawable.seed_kitap_kafe),
+            photos = photo(R.drawable.seed_kitap_kafe),
             ownerId = demo
         )
         val kampusSalon = Place(
@@ -144,7 +145,7 @@ object SeedData {
             address = "Ege Üniversitesi Kampüsü, Bornova / İzmir",
             openingHours = "07:00 - 23:00",
             latitude = 38.4557, longitude = 27.2265,
-            photo = photo(R.drawable.seed_calisma_salonu),
+            photos = photo(R.drawable.seed_calisma_salonu),
             ownerId = demo
         )
         val ortakOfis = Place(
@@ -155,7 +156,7 @@ object SeedData {
             address = "Alsancak, Konak / İzmir",
             openingHours = "09:00 - 20:00",
             latitude = 38.4340, longitude = 27.1450,
-            photo = photo(R.drawable.seed_ortak_ofis),
+            photos = photo(R.drawable.seed_ortak_ofis),
             ownerId = can
         )
         val acikHavaKonser = Place(
@@ -166,7 +167,7 @@ object SeedData {
             address = "Kültürpark, Konak / İzmir",
             openingHours = "20:00",
             latitude = 38.4290, longitude = 27.1450,
-            photo = photo(R.drawable.seed_acik_hava_konser),
+            photos = photo(R.drawable.seed_acik_hava_konser),
             eventDate = daysFromNow(5),
             ownerId = ayse
         )
@@ -178,7 +179,7 @@ object SeedData {
             address = "Karşıyaka Sahili, İzmir",
             openingHours = "21:00",
             latitude = 38.4560, longitude = 27.1040,
-            photo = photo(R.drawable.seed_caz_gecesi),
+            photos = photo(R.drawable.seed_caz_gecesi),
             eventDate = daysFromNow(12),
             ownerId = can
         )
@@ -190,7 +191,7 @@ object SeedData {
             address = "Konak Meydanı, İzmir",
             openingHours = "10:00 - 18:00",
             latitude = 38.4189, longitude = 27.1287,
-            photo = photo(R.drawable.seed_foto_sergi),
+            photos = photo(R.drawable.seed_foto_sergi),
             eventDate = daysFromNow(3),
             ownerId = ayse
         )
@@ -202,7 +203,7 @@ object SeedData {
             address = "Bornova, İzmir",
             openingHours = "11:00 - 19:00",
             latitude = 38.4630, longitude = 27.2150,
-            photo = photo(R.drawable.seed_resim_sergi),
+            photos = photo(R.drawable.seed_resim_sergi),
             eventDate = daysFromNow(20),
             ownerId = can
         )

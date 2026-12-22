@@ -25,7 +25,8 @@ object Fields {
     const val OPENING_HOURS = "openingHours"
     const val LATITUDE = "latitude"
     const val LONGITUDE = "longitude"
-    const val PHOTO = "photo"
+    const val PHOTO = "photo"     // eski belgelerdeki tek fotoğraf (profilde hâlâ kullanılıyor)
+    const val PHOTOS = "photos"   // mekan fotoğrafları listesi
     const val EVENT_DATE = "eventDate"
     const val OWNER_ID = "ownerId"
 
@@ -72,7 +73,7 @@ fun Place.toMap(): Map<String, Any?> = mapOf(
     Fields.OPENING_HOURS to openingHours,
     Fields.LATITUDE to latitude,
     Fields.LONGITUDE to longitude,
-    Fields.PHOTO to photo,
+    Fields.PHOTOS to photos,            // Firestore listeleri "array" olarak saklar
     Fields.EVENT_DATE to eventDate,
     Fields.OWNER_ID to ownerId
 )
@@ -88,12 +89,21 @@ fun DocumentSnapshot.toPlace(): Place? = try {
         openingHours = getString(Fields.OPENING_HOURS).orEmpty(),
         latitude = getDouble(Fields.LATITUDE) ?: 0.0,
         longitude = getDouble(Fields.LONGITUDE) ?: 0.0,
-        photo = getString(Fields.PHOTO),
+        photos = readPhotos(),
         eventDate = getLong(Fields.EVENT_DATE),
         ownerId = getString(Fields.OWNER_ID)
     )
 } catch (e: IllegalArgumentException) {   // id UUID değilse ya da kategori adı tanınmıyorsa
     null
+}
+
+/**
+ * Mekanın fotoğrafları. Galeri eklenmeden önce kaydedilen belgelerde liste yok, tek bir "photo" alanı var;
+ * onları da tek fotoğraflı liste olarak okuyoruz. Mekan bir kez düzenlenince yeni biçimde kaydedilir.
+ */
+private fun DocumentSnapshot.readPhotos(): List<String> {
+    val list = get(Fields.PHOTOS) as? List<*>
+    return list?.filterIsInstance<String>() ?: listOfNotNull(getString(Fields.PHOTO))
 }
 
 // ---------------------------- YORUM ----------------------------

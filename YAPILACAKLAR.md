@@ -1,6 +1,6 @@
 # KöşeBucak: Durum ve Yapılacaklar
 
-Son güncelleme: 21 Aralık 2026 · Teslim: **28 Aralık 2026** (ders saatinde, bilgisayar başında kontrol)
+Son güncelleme: 22 Aralık 2026 · Teslim: **28 Aralık 2026** (ders saatinde, bilgisayar başında kontrol)
 
 ## Çalıştırma notları
 
@@ -23,14 +23,14 @@ Son güncelleme: 21 Aralık 2026 · Teslim: **28 Aralık 2026** (ders saatinde, 
 | Kategoriye göre farklı pinler | ✅ Her kategoriye kendi renginde ve ikonunda pin (22.12) |
 | Üstte kategori çipleri + arama, altta özet kart | ✅ |
 | Detay: ortalama puan, saatler, adres, yorumlar | ✅ |
-| Detay: "Mekan fotoğrafları" | ⚠️ Her mekânda tek fotoğraf var |
+| Detay: "Mekan fotoğrafları" | ✅ Kaydırmalı galeri (ViewPager2), mekan başına en fazla 4 fotoğraf (22.12) |
 | "Yol Tarifi Al" ile Google Maps uygulamasını açma | ✅ |
 | Yorum ve 1–5 yıldız ekleme | ✅ |
 | Ekleme: + butonu, haritadan nokta veya "Mevcut Konumumu Kullan" | ✅ |
-| Ekleme: fotoğraf, kategori, açıklama | ✅ (fotoğraf seçme emülatörde gerçek resimle denenmedi) |
+| Ekleme: fotoğraf, kategori, açıklama | ✅ Çoklu fotoğraf seçme, kapak seçme, kaldırma emülatörde gerçek resimlerle denendi (22.12) |
 | Favoriler çevrimdışı görüntüleniyor | ✅ |
 | Kendi eklediği mekânları yönetme (düzenle / sil) | ✅ |
-| Basit back-end | ✅ Firebase Auth + Firestore |
+| Basit back-end | ✅ Firebase Auth + Firestore. Güvenlik kuralları `firestore.rules`'ta hazır, **Console'da yayınlanması gerekiyor** |
 | Hazır kullanıcı, mekân ve etkinlik | ✅ 3 kullanıcı, 4 mekân, 4 etkinlik, 11 yorum |
 | Ekstra özellik | ✅ Filtre paneli (mesafe, puan, "şu an açık"), mesafe gösterimi, açık/kapalı durumu, Keşfet'te harita/liste görünümü (22.12) |
 | En az 5 ekran | ✅ Auth, Keşfet, Detay, Mekan Ekle, Kaydedilenler, Profil + 3 diyalog |
@@ -65,7 +65,7 @@ Hiçbir adımda çökme olmadı.
 
 1. ~~Harita ekranı yatayda kötü görünüyor.~~ ✅ **22.12 çözüldü:** yatayda arama ve çipler sol üstte, butonlar sol altta, mekan kartı sağda kaydırılabilir yan panel. Emülatörde denendi.
 2. ~~Pinler sadece renkle ayrılıyor.~~ ✅ **22.12 çözüldü:** kategori ikonlu pinler (`MarkerIcons.kt`). Emülatörde denendi.
-3. Detayda tek fotoğraf var. Birden fazla fotoğraf için kaydırılabilir galeri (ViewPager2) eklenebilir.
+3. ~~Detayda tek fotoğraf var.~~ ✅ **22.12 çözüldü:** detayda ViewPager2 galerisi ve "1 / 3" sayacı; ekleme ekranında yatay fotoğraf şeridi (çoklu seçim, uzun basınca kapak, çarpıyla kaldırma, döndürmede korunuyor). Eski tek fotoğraflı belgeler de okunuyor. Emülatörde denendi.
 4. ~~Filtre panelindeki "Uygula" butonunun arka planı dolu değil.~~ ✅ **22.12 çözüldü:** `Widget.Material3.Button` stili verildi. Emülatörde denendi.
 5. ~~Aramada sonuç bulununca harita o mekâna gitmiyor.~~ ✅ **22.12 çözüldü:** tek sonuçta mekâna yakınlaşıyor, birden fazlada hepsini ekrana sığdırıyor; klavyedeki Ara tuşu tek sonucun kartını açıyor. Emülatörde denendi.
 6. ~~Hiç yorumu olmayan mekân "0.0" ve boş yıldızlarla görünüyor.~~ ✅ **22.12 çözüldü:** harita kartı, liste ve detayda "Henüz puan yok" yazıyor, yıldızlar gizli. Derleniyor; yorumsuz mekân olmadığı için emülatörde görülmedi.
@@ -83,8 +83,8 @@ Hiçbir adımda çökme olmadı.
 | Gün | İş |
 |---|---|
 | 22 Aralık | Sorun 1 (yatay harita), 2 (ikonlu pinler), 4–6 (küçük düzeltmeler) |
-| 23 Aralık | Sorun 3 (fotoğraf galerisi), fotoğraf yüklemeyi gerçek resimle test, test yorumunu silme |
-| 24 Aralık | Firestore güvenlik kuralları (test modundan çıkış), README güncelleme (SQLite ve 1234 bilgileri eski) |
+| 22 Aralık | ✅ Fotoğraf galerisi, `firestore.rules` hazırlandı, README güncellendi |
+| 23 Aralık | Kuralları Firebase Console'da yayınlama ve uygulamada deneme (giriş, yorum, favori, mekan ekle/düzenle/sil, profil) |
 | 25 Aralık | Rapor: özellikler, kaynak kod, ekran görüntüleri |
 | 26 Aralık | Sunum hazırlığı: ekranları 3 kişiye bölme, olası sorular ve cevaplar |
 | 27 Aralık | Prova, zip hazırlama, EgeDers'e yükleme |

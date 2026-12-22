@@ -75,6 +75,7 @@
 
     <!-- 3. Mekan detay -->
     <string name="place_photo_description">Mekan fotoğrafı</string>
+    <string name="photo_counter_format">%1$d / %2$d</string>
     <string name="rating_summary_format">%1$.1f (%2$d değerlendirme)</string>
     <string name="hours_unknown">Çalışma saatleri belirtilmemiş</string>
     <string name="event_date_format">Etkinlik tarihi: %1$s</string>
@@ -99,6 +100,10 @@
 
     <!-- 4. Mekan ekleme / düzenleme -->
     <string name="add_photo">Fotoğraf Ekle</string>
+    <string name="photos_header">Fotoğraflar</string>
+    <string name="photos_hint">En fazla %1$d fotoğraf ekleyebilirsin. İlk fotoğraf kapak olur, kapak yapmak istediğine uzun bas.</string>
+    <string name="cover_photo">Kapak</string>
+    <string name="photo_limit_reached">En fazla %1$d fotoğraf eklenebilir</string>
     <string name="change_photo">Fotoğrafı değiştirmek için dokun</string>
     <string name="location_header">Konum</string>
     <string name="map_hint">Haritaya dokunarak konum seç</string>

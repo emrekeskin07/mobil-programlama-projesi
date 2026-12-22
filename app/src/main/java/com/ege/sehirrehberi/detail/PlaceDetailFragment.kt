@@ -2,6 +2,7 @@ package com.ege.sehirrehberi.detail
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Bitmap
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -16,10 +17,12 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import androidx.viewpager2.widget.ViewPager2
 import com.ege.sehirrehberi.R
 import com.ege.sehirrehberi.addplace.AddPlaceActivity
 import com.ege.sehirrehberi.data.PlaceLab
 import com.ege.sehirrehberi.data.Session
+import com.ege.sehirrehberi.model.Category
 import com.ege.sehirrehberi.model.Place
 import com.ege.sehirrehberi.model.Review
 import com.ege.sehirrehberi.util.PhotoUtils
@@ -40,7 +43,9 @@ import java.util.UUID
  * Mekan detay ekranı: fotoğraf, ortalama puan, saatler, adres, yorumlar,
  * "Yol Tarifi Al", "Paylaş", "Yorum Yaz" ve favori butonu.
  *
- * Üstteki fotoğraf CollapsingToolbarLayout içinde: aşağı kaydırınca küçülüp normal toolbar'a dönüşüyor.
+ * Üstteki fotoğraf galerisi CollapsingToolbarLayout içinde: aşağı kaydırınca küçülüp normal toolbar'a dönüşüyor.
+ * Galeri ViewPager2 ile yapıldı (Hafta 5: ViewPager). ViewPager2 aslında yatay kayan bir RecyclerView,
+ * bu yüzden yorum listesindeki gibi bir Adapter ve ViewHolder ile çalışıyor.
  */
 class PlaceDetailFragment : Fragment() {
 
@@ -48,7 +53,9 @@ class PlaceDetailFragment : Fragment() {
     private var place: Place? = null
 
     private lateinit var collapsingToolbar: CollapsingToolbarLayout
-    private lateinit var photoView: ImageView
+    private lateinit var photoPager: ViewPager2
+    private lateinit var photoCounter: TextView
+    private var shownPhotos: List<String>? = null   // galeride şu an gösterilen fotoğraflar
     private lateinit var categoryChip: Chip
     private lateinit var ratingBar: RatingBar
     private lateinit var ratingSummaryText: TextView
@@ -84,7 +91,8 @@ class PlaceDetailFragment : Fragment() {
         activity.supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
         collapsingToolbar = view.findViewById(R.id.collapsing_toolbar)
-        photoView = view.findViewById(R.id.place_photo)
+        photoPager = view.findViewById(R.id.photo_pager)
+        photoCounter = view.findViewById(R.id.photo_counter)
         categoryChip = view.findViewById(R.id.place_category)
         ratingBar = view.findViewById(R.id.place_rating)
         ratingSummaryText = view.findViewById(R.id.place_rating_summary)
@@ -94,6 +102,13 @@ class PlaceDetailFragment : Fragment() {
         descriptionText = view.findViewById(R.id.place_description)
         emptyReviewsText = view.findViewById(R.id.empty_reviews_text)
         reviewRecyclerView = view.findViewById(R.id.review_recycler_view)
+
+        // Sayfa değişince "2 / 3" sayacını güncelle
+        photoPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+            override fun onPageSelected(position: Int) {
+                updatePhotoCounter()
+            }
+        })
 
         // Hafta 4: RecyclerView'a satırları alt alta dizmesini söyleyen LayoutManager
         reviewRecyclerView.layoutManager = LinearLayoutManager(requireContext())
@@ -142,10 +157,12 @@ class PlaceDetailFragment : Fragment() {
         place = current
 
         collapsingToolbar.title = current.name
-        PhotoUtils.showPhoto(photoView, current.photo, current.category)
+        updateGallery(current)
         categoryChip.text = current.category.label
         categoryChip.setChipIconResource(current.category.iconRes)
         addressText.text = current.address
+        // Adres girilmemişse satırı (ikonuyla birlikte) gizle
+        addressText.visibility = if (current.address.isBlank()) View.GONE else View.VISIBLE
         descriptionText.text = current.description
         descriptionText.visibility = if (current.description.isBlank()) View.GONE else View.VISIBLE
         hoursText.text = current.openingHours.ifBlank { getString(R.string.hours_unknown) }
@@ -186,6 +203,57 @@ class PlaceDetailFragment : Fragment() {
 
         // Favori ikonunun güncellenmesi için menüyü yeniden çizdir
         requireActivity().invalidateOptionsMenu()
+    }
+
+    // ===================== FOTOĞRAF GALERİSİ (Hafta 5: ViewPager) =====================
+
+    /**
+     * Galeriyi sadece fotoğraflar değiştiyse yeniden kurar. updateUI her yeni yorumda da çağrıldığı için
+     * her seferinde kursak fotoğraflar tekrar çözülür ve galeri ilk sayfaya atlardı.
+     */
+    private fun updateGallery(place: Place) {
+        if (place.photos == shownPhotos) return
+        shownPhotos = place.photos
+        photoPager.adapter = PhotoPagerAdapter(place.photos, place.category)
+        updatePhotoCounter()
+    }
+
+    private fun updatePhotoCounter() {
+        val count = shownPhotos?.size ?: 0
+        photoCounter.visibility = if (count > 1) View.VISIBLE else View.GONE
+        photoCounter.text = getString(R.string.photo_counter_format, photoPager.currentItem + 1, count)
+    }
+
+    private class PhotoHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val imageView: ImageView = view.findViewById(R.id.gallery_photo)
+    }
+
+    /**
+     * Galerinin Adapter'ı. Fotoğraf yoksa tek sayfa var: kategori ikonu (PhotoUtils.showPhoto bunu kendisi yapıyor).
+     * Base64'ten çözülen resimleri bitmaps dizisinde saklıyoruz ki sayfalar arasında gidip gelirken tekrar çözülmesin.
+     */
+    private class PhotoPagerAdapter(
+        private val photos: List<String>,
+        private val category: Category
+    ) : RecyclerView.Adapter<PhotoHolder>() {
+
+        private val bitmaps = arrayOfNulls<Bitmap>(photos.size)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PhotoHolder {
+            val view = LayoutInflater.from(parent.context).inflate(R.layout.list_item_gallery_photo, parent, false)
+            return PhotoHolder(view)
+        }
+
+        override fun onBindViewHolder(holder: PhotoHolder, position: Int) {
+            if (photos.isEmpty()) {
+                PhotoUtils.showPhoto(holder.imageView, null, category)
+                return
+            }
+            val bitmap = bitmaps[position] ?: PhotoUtils.decodeBase64(photos[position])?.also { bitmaps[position] = it }
+            PhotoUtils.showBitmap(holder.imageView, bitmap, category)
+        }
+
+        override fun getItemCount(): Int = maxOf(1, photos.size)
     }
 
     // ===================== YORUM DİYALOĞU (Hafta 6: DialogFragment) =====================
