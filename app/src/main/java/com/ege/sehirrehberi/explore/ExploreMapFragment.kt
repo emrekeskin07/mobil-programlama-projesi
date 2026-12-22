@@ -267,6 +267,31 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     }
 
     /**
+     * Kapalı (peek) kartın yüksekliğini içeriğe göre ayarlar: butonların altında 24dp boşluk kalsın.
+     * Sabit bir değer verince uzun isimli (iki satır) mekanlarda butonlar alt menünün arkasına giriyordu.
+     * İçerik değişince kartın yeniden ölçülmesi gerektiği için post ile bir sonraki çizimde hesaplıyoruz.
+     */
+    private fun updatePeekHeight() {
+        if (isLandscape) return     // yatayda kapalı durum yok (skipCollapsed)
+        placeSheet.post {
+            if (!isAdded) return@post
+            val buttonRow = placeSheet.findViewById<View>(R.id.card_button_row)
+            // Satırın kartın üstüne göre alt kenarı (iç içe görünümlerin top değerlerini topluyoruz)
+            var bottom = buttonRow.bottom
+            var parent = buttonRow.parent as? View
+            while (parent != null && parent !== placeSheet) {
+                bottom += parent.top
+                parent = parent.parent as? View
+            }
+            val peek = bottom + (24 * resources.displayMetrics.density).toInt()
+            if (sheetBehavior.peekHeight != peek) {
+                sheetBehavior.peekHeight = peek
+                updateOverlayPositions()
+            }
+        }
+    }
+
+    /**
      * Liste görünümü: RecyclerView + Kaydedilenler/Profil'deki ortak PlaceAdapter (Mode.BROWSE).
      * Haritayla aynı arama, kategori ve filtreler uygulanıyor; satıra basınca detay ekranı açılıyor.
      */
@@ -587,9 +612,12 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
             // Yatayda kart yan panel: doğrudan tam açılır (içerik sığmazsa kaydırılır)
             sheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
             updateOverlayPositions()    // pin, kartın solundaki boş alanda ortalansın
-        } else if (sheetBehavior.state == BottomSheetBehavior.STATE_HIDDEN) {
+        } else if (sheetBehavior.state != BottomSheetBehavior.STATE_EXPANDED) {
+            // Kart kapalıysa ya da kapanma animasyonunun ortasındaysa (SETTLING) yarı açık hale getir.
+            // Sadece HIDDEN'a baksaydık, kart kapanırken başka mekan seçilince kart açılmıyordu.
             sheetBehavior.state = BottomSheetBehavior.STATE_COLLAPSED
         }
+        updatePeekHeight()
     }
 
     private fun showOpenStatus(textRes: Int, colorRes: Int) {

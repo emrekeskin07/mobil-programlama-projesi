@@ -66,6 +66,7 @@ Hiçbir adımda çökme olmadı.
 6. ~~Hiç yorumu olmayan mekân "0.0" ve boş yıldızlarla görünüyor.~~ ✅ **22.12 çözüldü:** harita kartı, liste ve detayda "Henüz puan yok" yazıyor, yıldızlar gizli. Derleniyor; yorumsuz mekân olmadığı için emülatörde görülmedi.
 7. "Cancel" ve "Dec 17" gibi yazılar emülatör İngilizce olduğu için çıkıyor. Türkçe telefonda sorun yok; istenirse sabit Türkçe metin ve tarih biçimi kullanılabilir.
 8. Profil kartlarında Düzenle/Sil satırının altında fazla boşluk var.
+9. ~~Dikey ekranda kapalı kartın butonları alt menüye çok yakın, uzun isimlerde arkasına giriyor.~~ ✅ **22.12 çözüldü:** kapalı kart yüksekliği butonların altına 24dp boşluk kalacak şekilde koddan hesaplanıyor. Ayrıca kart kapanırken başka mekan seçilince açılmama hatası giderildi. Emülatörde denendi.
 
 ## Test sırasında kalan veriler
 

@@ -226,7 +226,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:behavior_hideable="true"
-        app:behavior_peekHeight="196dp"
+        app:behavior_peekHeight="220dp"
         app:cardElevation="8dp"
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
         app:shapeAppearance="?attr/shapeAppearanceCornerExtraLarge">
@@ -330,7 +330,9 @@
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.LetsMeet.Rounded" />
             </LinearLayout>
 
+            <!-- Kapalı kartın yüksekliği bu satırın altına göre hesaplanıyor (bkz. updatePeekHeight) -->
             <LinearLayout
+                android:id="@+id/card_button_row"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
