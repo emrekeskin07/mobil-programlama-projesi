@@ -161,8 +161,14 @@ class PlaceDetailFragment : Fragment() {
 
         // Ortalama puan ve yorum sayısı (Pair'i iki değişkene ayırıyoruz)
         val (average, count) = placeLab.getRatingSummary(placeId)
-        ratingBar.rating = average
-        ratingSummaryText.text = getString(R.string.rating_summary_format, average, count)
+        if (count == 0) {
+            ratingBar.visibility = View.GONE
+            ratingSummaryText.text = getString(R.string.no_rating)
+        } else {
+            ratingBar.visibility = View.VISIBLE
+            ratingBar.rating = average
+            ratingSummaryText.text = getString(R.string.rating_summary_format, average, count)
+        }
 
         // Hafta 5: Reloading the list. Adapter yoksa oluştur, varsa sadece veriyi yenile.
         val reviews = placeLab.getReviews(placeId)

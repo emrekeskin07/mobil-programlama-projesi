@@ -51,6 +51,7 @@
     <string name="card_info_format">%1$s · %2$s</string>
     <string name="rating_value_format">%1$.1f</string>
     <string name="rating_count_format">(%1$d yorum)</string>
+    <string name="no_rating">Henüz puan yok</string>
     <string name="open_now">Şu an açık</string>
     <string name="closed_now">Şu an kapalı</string>
     <string name="details_button">Detaylar</string>

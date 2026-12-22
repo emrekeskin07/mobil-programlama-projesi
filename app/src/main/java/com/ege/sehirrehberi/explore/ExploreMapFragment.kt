@@ -12,6 +12,8 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -40,6 +42,7 @@ import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
@@ -169,10 +172,23 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         searchField.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                refreshMarkers()
+                val places = refreshMarkers()
+                // Bir şey yazıldıysa kamerayı bulunan mekanlara götür
+                if (!s.isNullOrBlank()) focusCamera(places)
             }
             override fun afterTextChanged(s: Editable?) {}
         })
+        // Klavyedeki "Ara" tuşu: klavyeyi kapat, tek sonuç varsa kartını aç
+        searchField.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId != EditorInfo.IME_ACTION_SEARCH) return@setOnEditorActionListener false
+            val imm = requireContext().getSystemService(InputMethodManager::class.java)
+            imm.hideSoftInputFromWindow(searchField.windowToken, 0)
+            searchField.clearFocus()
+            val places = currentPlaces()
+            if (places.size == 1) showPlaceCard(places.first().id)
+            focusCamera(places)
+            true
+        }
 
         // Kategori çipi değişince pinleri yeniden çiz
         categoryGroup.setOnCheckedStateChangeListener { _, _ -> refreshMarkers() }
@@ -459,14 +475,45 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         selectedPlaceId?.let { showPlaceCard(it) }
     }
 
-    /** Seçili kategori, arama metni ve filtrelere göre listeyi günceller ve pinleri baştan çizer. */
-    private fun refreshMarkers() {
+    /** Seçili kategori, arama metni ve filtrelere uyan mekanlar. */
+    private fun currentPlaces(): List<Place> {
         val placeLab = PlaceLab.get(requireContext())
-        val places = placeLab.getPlaces(selectedCategory(), searchField.text.toString())
+        return placeLab.getPlaces(selectedCategory(), searchField.text.toString())
             .filter { filter.matches(it, placeLab.getRatingSummary(it.id).first) }
+    }
+
+    /**
+     * Kamerayı mekanlara götürür: tek mekan varsa ona yakınlaşır,
+     * birden fazlaysa hepsini ekrana sığdırır (LatLngBounds). Liste boşsa kamera yerinde kalır.
+     */
+    private fun focusCamera(places: List<Place>) {
+        val googleMap = map ?: return
+        when (places.size) {
+            0 -> return
+            1 -> {
+                val place = places.first()
+                googleMap.animateCamera(
+                    CameraUpdateFactory.newLatLngZoom(LatLng(place.latitude, place.longitude), PLACE_ZOOM)
+                )
+            }
+            else -> {
+                val bounds = LatLngBounds.builder()
+                places.forEach { bounds.include(LatLng(it.latitude, it.longitude)) }
+                val padding = (64 * resources.displayMetrics.density).toInt()   // kenarlarda 64dp boşluk
+                googleMap.animateCamera(CameraUpdateFactory.newLatLngBounds(bounds.build(), padding))
+            }
+        }
+    }
+
+    /**
+     * Seçili kategori, arama metni ve filtrelere göre listeyi günceller ve pinleri baştan çizer.
+     * Gösterilen mekanları döndürür (arama kamerayı bunlara götürmek için kullanıyor).
+     */
+    private fun refreshMarkers(): List<Place> {
+        val places = currentPlaces()
         updateList(places)
 
-        val googleMap = map ?: return   // harita hazır değilse pinleri sonra çizeriz (onMapReady)
+        val googleMap = map ?: return places   // harita hazır değilse pinleri sonra çizeriz (onMapReady)
         googleMap.clear()
 
         // Kartta gösterilen mekan filtreye takıldıysa kartı da gizle
@@ -483,6 +530,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
             // Pine mekanın id'sini iliştiriyoruz, tıklanınca hangi mekan olduğunu buradan anlıyoruz
             marker?.tag = place.id
         }
+        return places
     }
 
     /** Seçili çipe göre kategori. "Tümü" seçiliyse null. */
@@ -506,9 +554,18 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
 
         selectedPlaceId = placeId
         cardName.text = place.name
-        cardRatingValue.text = getString(R.string.rating_value_format, average)
-        cardRating.rating = average
-        cardRatingCount.text = getString(R.string.rating_count_format, count)
+        if (count == 0) {
+            // Hiç yorum yoksa "0.0" ve boş yıldızlar yerine "Henüz puan yok"
+            cardRatingValue.text = getString(R.string.no_rating)
+            cardRating.visibility = View.GONE
+            cardRatingCount.visibility = View.GONE
+        } else {
+            cardRatingValue.text = getString(R.string.rating_value_format, average)
+            cardRating.rating = average
+            cardRatingCount.text = getString(R.string.rating_count_format, count)
+            cardRating.visibility = View.VISIBLE
+            cardRatingCount.visibility = View.VISIBLE
+        }
 
         // "Kafe · 350 m" (konum bilinmiyorsa "Kafe · adres")
         val distance = LocationHelper.formatDistance(requireContext(), place)
@@ -603,6 +660,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         private const val KEY_CAMERA_LNG = "camera_lng"
         private const val KEY_CAMERA_ZOOM = "camera_zoom"
         private const val DIALOG_FILTER = "DialogFilter"
+        private const val PLACE_ZOOM = 16f      // aramada tek mekan bulununca sokak düzeyinde yakınlaş
         private const val REQUEST_FILTER = 0
     }
 }

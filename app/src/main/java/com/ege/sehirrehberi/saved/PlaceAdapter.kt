@@ -65,12 +65,18 @@ class PlaceAdapter(
         fun bind(place: Place) {
             this.place = place
             val context = itemView.context
-            val (average, _) = PlaceLab.get(context).getRatingSummary(place.id)
+            val (average, count) = PlaceLab.get(context).getRatingSummary(place.id)
 
             PhotoUtils.showPhoto(photoView, place.photo, place.category)
             nameText.text = place.name
-            ratingValueText.text = context.getString(R.string.rating_value_format, average)
-            ratingBar.rating = average
+            if (count == 0) {
+                ratingValueText.text = context.getString(R.string.no_rating)
+                ratingBar.visibility = View.GONE
+            } else {
+                ratingValueText.text = context.getString(R.string.rating_value_format, average)
+                ratingBar.rating = average
+                ratingBar.visibility = View.VISIBLE
+            }
             infoText.text = context.getString(R.string.card_info_format, place.category.label, place.address)
 
             // "1,3 km" (konum bilinmiyorsa satır gizli)

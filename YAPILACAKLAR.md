@@ -61,9 +61,9 @@ Hiçbir adımda çökme olmadı.
 1. ~~Harita ekranı yatayda kötü görünüyor.~~ ✅ **22.12 çözüldü:** yatayda arama ve çipler sol üstte, butonlar sol altta, mekan kartı sağda kaydırılabilir yan panel. Emülatörde denendi.
 2. ~~Pinler sadece renkle ayrılıyor.~~ ✅ **22.12 çözüldü:** kategori ikonlu pinler (`MarkerIcons.kt`). Emülatörde denendi.
 3. Detayda tek fotoğraf var. Birden fazla fotoğraf için kaydırılabilir galeri (ViewPager2) eklenebilir.
-4. Filtre panelindeki "Uygula" butonunun arka planı dolu değil, düz yazı gibi görünüyor.
-5. Aramada sonuç bulununca harita o mekâna gitmiyor.
-6. Hiç yorumu olmayan mekân "0.0" ve boş yıldızlarla görünüyor; "Henüz puan yok" yazmalı.
+4. ~~Filtre panelindeki "Uygula" butonunun arka planı dolu değil.~~ ✅ **22.12 çözüldü:** `Widget.Material3.Button` stili verildi. Emülatörde denendi.
+5. ~~Aramada sonuç bulununca harita o mekâna gitmiyor.~~ ✅ **22.12 çözüldü:** tek sonuçta mekâna yakınlaşıyor, birden fazlada hepsini ekrana sığdırıyor; klavyedeki Ara tuşu tek sonucun kartını açıyor. Emülatörde denendi.
+6. ~~Hiç yorumu olmayan mekân "0.0" ve boş yıldızlarla görünüyor.~~ ✅ **22.12 çözüldü:** harita kartı, liste ve detayda "Henüz puan yok" yazıyor, yıldızlar gizli. Derleniyor; yorumsuz mekân olmadığı için emülatörde görülmedi.
 7. "Cancel" ve "Dec 17" gibi yazılar emülatör İngilizce olduğu için çıkıyor. Türkçe telefonda sorun yok; istenirse sabit Türkçe metin ve tarih biçimi kullanılabilir.
 8. Profil kartlarında Düzenle/Sil satırının altında fazla boşluk var.
 
