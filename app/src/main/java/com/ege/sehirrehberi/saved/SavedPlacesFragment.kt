@@ -72,7 +72,7 @@ class SavedPlacesFragment : Fragment(), PlaceAdapter.Listener {
         // Hafta 5: Adapter yoksa oluştur, varsa sadece veriyi yenile
         val currentAdapter = adapter
         if (currentAdapter == null) {
-            adapter = PlaceAdapter(places, showOwnerActions = false, listener = this)
+            adapter = PlaceAdapter(places, PlaceAdapter.Mode.SAVED, listener = this)
             placeRecyclerView.adapter = adapter
         } else {
             currentAdapter.places = places

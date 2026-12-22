@@ -17,18 +17,22 @@ import com.google.android.material.button.MaterialButton
 
 /**
  * Mekan listesi için RecyclerView Adapter'ı (Hafta 4: RecyclerView, Adapter, ViewHolder).
- * Kaydedilenler ve Profil ekranları aynı satır tasarımını kullandığı için ayrı bir sınıf yaptık.
+ * Keşfet (liste görünümü), Kaydedilenler ve Profil ekranları aynı satır tasarımını kullandığı için
+ * ayrı bir sınıf yaptık. Satırda hangi butonların görüneceğini mode belirler:
  *
- * showOwnerActions = true  -> Profil: satırda Düzenle / Sil butonları görünür, kalp gizlenir
- * showOwnerActions = false -> Kaydedilenler: kalp görünür (basınca favoriden çıkar)
+ * Mode.SAVED  -> Kaydedilenler: kalp görünür (basınca favoriden çıkar)
+ * Mode.OWNER  -> Profil: satırda Düzenle / Sil butonları görünür, kalp gizlenir
+ * Mode.BROWSE -> Keşfet listesi: buton yok, satıra basınca detay açılır
  *
  * Satıra basılınca ne olacağını adapter bilmez, ekrana Listener ile sorar (Hafta 7 - Lesson 3: Interface).
  */
 class PlaceAdapter(
     var places: List<Place>,
-    private val showOwnerActions: Boolean,
+    private val mode: Mode,
     private val listener: Listener
 ) : RecyclerView.Adapter<PlaceAdapter.PlaceHolder>() {
+
+    enum class Mode { SAVED, OWNER, BROWSE }
 
     interface Listener {
         fun onPlaceClicked(place: Place)
@@ -74,8 +78,8 @@ class PlaceAdapter(
             distanceText.text = distance
             distanceText.visibility = if (distance == null) View.GONE else View.VISIBLE
 
-            favoriteButton.visibility = if (showOwnerActions) View.GONE else View.VISIBLE
-            actionButtons.visibility = if (showOwnerActions) View.VISIBLE else View.GONE
+            favoriteButton.visibility = if (mode == Mode.SAVED) View.VISIBLE else View.GONE
+            actionButtons.visibility = if (mode == Mode.OWNER) View.VISIBLE else View.GONE
         }
     }
 

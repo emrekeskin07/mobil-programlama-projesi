@@ -43,6 +43,9 @@
     <string name="category_konser">Konser</string>
     <string name="category_sergi">Sergi</string>
     <string name="filter_button_description">Filtrele</string>
+    <string name="show_list_description">Liste olarak göster</string>
+    <string name="show_map_description">Harita olarak göster</string>
+    <string name="empty_explore_list">Aramana ve filtrelere uyan mekan yok.</string>
     <string name="add_place_description">Yeni mekan ekle</string>
     <string name="my_location_description">Konumuma git</string>
     <string name="card_info_format">%1$s · %2$s</string>

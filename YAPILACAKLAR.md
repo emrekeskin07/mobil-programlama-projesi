@@ -32,10 +32,10 @@ Son güncelleme: 21 Aralık 2026 · Teslim: **28 Aralık 2026** (ders saatinde, 
 | Kendi eklediği mekânları yönetme (düzenle / sil) | ✅ |
 | Basit back-end | ✅ Firebase Auth + Firestore |
 | Hazır kullanıcı, mekân ve etkinlik | ✅ 3 kullanıcı, 4 mekân, 4 etkinlik, 11 yorum |
-| Ekstra özellik | ✅ Filtre paneli (mesafe, puan, "şu an açık"), mesafe gösterimi, açık/kapalı durumu |
+| Ekstra özellik | ✅ Filtre paneli (mesafe, puan, "şu an açık"), mesafe gösterimi, açık/kapalı durumu, Keşfet'te harita/liste görünümü (22.12) |
 | En az 5 ekran | ✅ Auth, Keşfet, Detay, Mekan Ekle, Kaydedilenler, Profil + 3 diyalog |
 | Ekran döndürme | ✅ Veri kaybolmuyor, harita ekranı yatayda düzenlendi (22.12) |
-| RecyclerView | ✅ Yorumlar, Kaydedilenler, Profil |
+| RecyclerView | ✅ Yorumlar, Kaydedilenler, Profil, Keşfet listesi |
 | Örtülü intent ile paylaşım | ✅ `ACTION_SEND` (Paylaş) + `ACTION_VIEW` (Yol tarifi) |
 | Kaynak kodda detaylı yorumlar | ✅ |
 | Rapor (özellikler, kod, ekran görüntüleri) | ❌ Yapılmadı |

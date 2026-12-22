@@ -100,7 +100,7 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
 
         val currentAdapter = adapter
         if (currentAdapter == null) {
-            adapter = PlaceAdapter(myPlaces, showOwnerActions = true, listener = this)
+            adapter = PlaceAdapter(myPlaces, PlaceAdapter.Mode.OWNER, listener = this)
             recyclerView.adapter = adapter
         } else {
             currentAdapter.places = myPlaces

@@ -21,11 +21,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.ege.sehirrehberi.R
 import com.ege.sehirrehberi.addplace.AddPlaceActivity
 import com.ege.sehirrehberi.data.PlaceLab
 import com.ege.sehirrehberi.detail.PlaceDetailActivity
 import com.ege.sehirrehberi.model.Category
+import com.ege.sehirrehberi.model.Place
+import com.ege.sehirrehberi.saved.PlaceAdapter
 import com.ege.sehirrehberi.util.LocationHelper
 import com.ege.sehirrehberi.util.MarkerIcons
 import com.ege.sehirrehberi.util.PhotoUtils
@@ -64,6 +68,14 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     // ---- Alttaki kayar kart (BottomSheet) ----
     private lateinit var placeSheet: View
     private lateinit var sheetBehavior: BottomSheetBehavior<View>
+
+    // Liste görünümü (harita yerine mekanları liste halinde gösterir)
+    private lateinit var viewToggleButton: ImageButton
+    private lateinit var listContainer: View
+    private lateinit var exploreList: RecyclerView
+    private lateinit var listEmptyText: TextView
+    private var listAdapter: PlaceAdapter? = null
+    private var isListMode = false
 
     // Kategori ikonlu pinler (ilk kullanıldığında oluşturuluyor)
     private val markerIcons by lazy { MarkerIcons(requireContext()) }
@@ -107,6 +119,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         if (savedInstanceState != null) {
             selectedPlaceId = savedInstanceState.getString(KEY_SELECTED_PLACE)?.let { UUID.fromString(it) }
             filter = FilterSheetFragment.filterFromBundle(savedInstanceState)
+            isListMode = savedInstanceState.getBoolean(KEY_LIST_MODE)
             if (savedInstanceState.containsKey(KEY_CAMERA_LAT)) {
                 savedCameraTarget = LatLng(
                     savedInstanceState.getDouble(KEY_CAMERA_LAT),
@@ -142,6 +155,10 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         cardDescription = view.findViewById(R.id.card_description)
         cardAddress = view.findViewById(R.id.card_address)
         cardHours = view.findViewById(R.id.card_hours)
+        viewToggleButton = view.findViewById(R.id.view_toggle_button)
+        listContainer = view.findViewById(R.id.list_container)
+        exploreList = view.findViewById(R.id.explore_list)
+        listEmptyText = view.findViewById(R.id.explore_list_empty)
 
         // Yatay ekranda öğeleri yeniden yerleştir (bkz. applyLandscapeLayout)
         isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -178,6 +195,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         }
 
         setUpPlaceSheet(view)
+        setUpList()
 
         // Harita da bir fragment. Bu fragment'ın içine "child fragment" olarak ekliyoruz.
         // Hafta 4'teki FragmentManager mantığının aynısı: önce var mı bak, yoksa ekle.
@@ -230,6 +248,68 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
 
         // Görünüm yerleşince butonların ve haritanın kenar boşluklarını ayarla
         view.post { if (isAdded) updateOverlayPositions() }
+    }
+
+    /**
+     * Liste görünümü: RecyclerView + Kaydedilenler/Profil'deki ortak PlaceAdapter (Mode.BROWSE).
+     * Haritayla aynı arama, kategori ve filtreler uygulanıyor; satıra basınca detay ekranı açılıyor.
+     */
+    private fun setUpList() {
+        exploreList.layoutManager = LinearLayoutManager(requireContext())
+
+        // Liste, arama çubuğunun altından başlasın (çubuğun yüksekliği yerleşince belli oluyor)
+        topBar.addOnLayoutChangeListener { _, _, top, _, bottom, _, _, _, _ ->
+            val topPadding = bottom - top + (8 * resources.displayMetrics.density).toInt()
+            if (exploreList.paddingTop != topPadding) {
+                exploreList.setPadding(exploreList.paddingLeft, topPadding, exploreList.paddingRight, exploreList.paddingBottom)
+            }
+        }
+
+        viewToggleButton.setOnClickListener {
+            isListMode = !isListMode
+            applyViewMode()
+        }
+        applyViewMode()
+    }
+
+    /** Seçili görünüme (harita / liste) göre ekranı düzenler. */
+    private fun applyViewMode() {
+        listContainer.visibility = if (isListMode) View.VISIBLE else View.GONE
+        // Listede "konumum" butonunun anlamı yok; + butonu iki görünümde de kalıyor
+        myLocationButton.visibility = if (isListMode) View.GONE else View.VISIBLE
+        if (isListMode) hidePlaceCard()
+
+        // Yatayda harita görünümünde butonlar sol altta (kart sağda açıldığı için).
+        // Listede kart yok; + butonu sağ alta geçsin ki satırların fotoğraflarını örtmesin.
+        if (isLandscape) {
+            fabColumn.layoutParams = (fabColumn.layoutParams as CoordinatorLayout.LayoutParams).apply {
+                gravity = Gravity.BOTTOM or (if (isListMode) Gravity.END else Gravity.START)
+            }
+        }
+
+        // Buton, geçilecek görünümün ikonunu gösteriyor
+        viewToggleButton.setImageResource(if (isListMode) R.drawable.ic_map else R.drawable.ic_list)
+        viewToggleButton.contentDescription = getString(
+            if (isListMode) R.string.show_map_description else R.string.show_list_description
+        )
+    }
+
+    /** Listeyi verilen mekanlarla günceller. Konum biliniyorsa en yakın mekan en üstte. */
+    private fun updateList(places: List<Place>) {
+        val sorted = places.sortedBy { LocationHelper.distanceTo(it) ?: Float.MAX_VALUE }
+        val adapter = listAdapter
+        if (adapter == null) {
+            listAdapter = PlaceAdapter(sorted, PlaceAdapter.Mode.BROWSE, object : PlaceAdapter.Listener {
+                override fun onPlaceClicked(place: Place) {
+                    startActivity(PlaceDetailActivity.newIntent(requireContext(), place.id))
+                }
+            })
+            exploreList.adapter = listAdapter
+        } else {
+            adapter.places = sorted
+            adapter.notifyDataSetChanged()   // liste küçük, hepsini yeniden çizmek sorun değil
+        }
+        listEmptyText.visibility = if (sorted.isEmpty()) View.VISIBLE else View.GONE
     }
 
     /**
@@ -368,14 +448,15 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         selectedPlaceId?.let { showPlaceCard(it) }
     }
 
-    /** Seçili kategori, arama metni ve filtrelere göre pinleri baştan çizer. */
+    /** Seçili kategori, arama metni ve filtrelere göre listeyi günceller ve pinleri baştan çizer. */
     private fun refreshMarkers() {
-        val googleMap = map ?: return   // harita hazır değilse bir şey yapma
-        googleMap.clear()
-
         val placeLab = PlaceLab.get(requireContext())
         val places = placeLab.getPlaces(selectedCategory(), searchField.text.toString())
             .filter { filter.matches(it, placeLab.getRatingSummary(it.id).first) }
+        updateList(places)
+
+        val googleMap = map ?: return   // harita hazır değilse pinleri sonra çizeriz (onMapReady)
+        googleMap.clear()
 
         // Kartta gösterilen mekan filtreye takıldıysa kartı da gizle
         if (selectedPlaceId != null && places.none { it.id == selectedPlaceId }) hidePlaceCard()
@@ -424,7 +505,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
 
         // Açık / kapalı (saat biçimi tanınmazsa gizli)
         when (place.isOpenNow()) {
-            true -> showOpenStatus(R.string.open_now, R.color.primary)
+            true -> showOpenStatus(R.string.open_now, R.color.open_status)
             false -> showOpenStatus(R.string.closed_now, R.color.error)
             null -> cardOpenStatus.visibility = View.GONE
         }
@@ -495,6 +576,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         // Arama metni ve seçili çip id'li view'lar olduğu için otomatik saklanır.
         // Kart, filtre ve kamera konumunu biz saklıyoruz.
         selectedPlaceId?.let { outState.putString(KEY_SELECTED_PLACE, it.toString()) }
+        outState.putBoolean(KEY_LIST_MODE, isListMode)
         outState.putAll(FilterSheetFragment.filterToBundle(filter))
         map?.cameraPosition?.let {
             outState.putDouble(KEY_CAMERA_LAT, it.target.latitude)
@@ -505,6 +587,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
 
     companion object {
         private const val KEY_SELECTED_PLACE = "selected_place"
+        private const val KEY_LIST_MODE = "list_mode"
         private const val KEY_CAMERA_LAT = "camera_lat"
         private const val KEY_CAMERA_LNG = "camera_lng"
         private const val KEY_CAMERA_ZOOM = "camera_zoom"
