@@ -5,7 +5,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationManager
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.ege.sehirrehberi.R
 import com.ege.sehirrehberi.model.Place
 import com.google.android.gms.location.LocationServices
@@ -40,6 +42,15 @@ object LocationHelper {
     /** Kullanıcı konum izni vermiş mi? Tam konum ya da yaklaşık konumdan birine izin vermesi yetiyor. */
     fun hasPermission(context: Context): Boolean = PERMISSIONS.any {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
+
+    /**
+     * Telefonun konum servisi (GPS) açık mı? Konum izni vermek tek başına yetmiyor:
+     * kullanıcı telefonun konumunu ayarlardan kapattıysa izin olsa bile konum bulunamıyor.
+     */
+    fun isLocationOn(context: Context): Boolean {
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        return LocationManagerCompat.isLocationEnabled(manager)
     }
 
     /**

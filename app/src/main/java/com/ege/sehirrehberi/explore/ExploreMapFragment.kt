@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.os.Bundle
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
@@ -48,6 +49,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.ChipGroup
 import com.google.android.material.floatingactionbutton.FloatingActionButton
+import com.google.android.material.snackbar.Snackbar
 import java.util.UUID
 
 /**
@@ -205,12 +207,20 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
             startActivity(AddPlaceActivity.newIntent(requireContext(), null))
         }
 
-        // Konumum butonu: izin varsa konuma git, yoksa izin iste
-        myLocationButton.setOnClickListener {
-            if (LocationHelper.hasPermission(requireContext())) {
-                enableMyLocation(moveCamera = true)
-            } else {
+        // Konumum butonu: izin yoksa izin iste, telefonun konumu kapalıysa uyar, ikisi de tamamsa konuma git
+        myLocationButton.setOnClickListener { button ->
+            if (!LocationHelper.hasPermission(requireContext())) {
                 locationPermissionLauncher.launch(LocationHelper.PERMISSIONS)
+            } else if (!LocationHelper.isLocationOn(requireContext())) {
+                // İzin var ama telefonun konumu (GPS) kapalı. Kullanıcıya haber veriyoruz,
+                // "Aç" butonu örtülü intent ile telefonun konum ayarları ekranını açıyor.
+                Snackbar.make(button, R.string.location_off, Snackbar.LENGTH_LONG)
+                    .setAction(R.string.location_turn_on) {
+                        startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                    }
+                    .show()
+            } else {
+                enableMyLocation(moveCamera = true, fromButton = true)
             }
         }
 
@@ -485,16 +495,23 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     /**
      * Haritada kullanıcının konumunu (mavi nokta) açar ve konumu bulur.
      * moveCamera true ise kamerayı GPS konumuna götürür.
+     * fromButton true ise (Konumum butonuna basıldıysa) konum bulunamayınca kullanıcıya uyarı gösterir.
      */
     @SuppressLint("MissingPermission") // hasPermission ile kontrol ediliyor
-    private fun enableMyLocation(moveCamera: Boolean) {
+    private fun enableMyLocation(moveCamera: Boolean, fromButton: Boolean = false) {
         val googleMap = map ?: return
         if (!LocationHelper.hasPermission(requireContext())) return
 
         googleMap.isMyLocationEnabled = true
         LocationHelper.getCurrentLocation(requireContext()) { latLng ->
             // Konum gelene kadar kullanıcı ekrandan çıkmış olabilir, kontrol et
-            if (!isAdded || latLng == null) return@getCurrentLocation
+            if (!isAdded) return@getCurrentLocation
+            if (latLng == null) {
+                // Konum bulunamadı (sinyal yok). Sadece kullanıcı Konumum butonuna bastıysa haber veriyoruz,
+                // uygulama açılırken her seferinde uyarı çıkmasın.
+                if (fromButton) toast(R.string.location_not_found)
+                return@getCurrentLocation
+            }
             if (moveCamera) {
                 map?.animateCamera(CameraUpdateFactory.newLatLngZoom(latLng, LocationHelper.DEFAULT_ZOOM))
             }

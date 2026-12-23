@@ -111,6 +111,8 @@
     <string name="location_selected_format">Seçilen konum: %1$.5f, %2$.5f</string>
     <string name="use_my_location">Mevcut Konumumu Kullan</string>
     <string name="location_not_found">Konum alınamadı. Konum (GPS) açık mı?</string>
+    <string name="location_off">Telefonun konumu kapalı. Konumunu görmek için konumu aç.</string>
+    <string name="location_turn_on">Aç</string>
     <string name="place_name_hint">Mekan adı</string>
     <string name="category_label">Kategori</string>
     <string name="address_hint">Adres</string>
