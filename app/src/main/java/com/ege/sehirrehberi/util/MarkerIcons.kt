@@ -11,23 +11,20 @@ import com.ege.sehirrehberi.model.Category
 import com.google.android.gms.maps.model.BitmapDescriptor
 import com.google.android.gms.maps.model.BitmapDescriptorFactory
 
-/**
- * Haritadaki kategori pinlerini çizen sınıf.
- *
- * Google Maps'in hazır pininde sadece rengi değiştirebiliyoruz. Biz kategoriyi ikonla da göstermek
- * istedik, o yüzden pini Canvas üzerine kendimiz çiziyoruz:
- *  1. Kategori renginde bir daire ve altında sivri bir uç (damla şekli)
- *  2. Dairenin etrafında beyaz bir kenarlık
- *  3. Ortada kategorinin ikonu (çiplerde kullandığımız ikonların aynısı), beyaz renkte
- * Çizdiğimiz resmi Bitmap olarak Google Maps'e veriyoruz.
- */
+// Haritadaki kategori pinlerini çizen sınıf.
+// Google Maps'in hazır pininde sadece rengi değiştirebiliyoruz. Biz kategoriyi ikonla da göstermek
+// istedik, o yüzden pini Canvas üzerine kendimiz çiziyoruz:
+//  1. Kategori renginde bir daire ve altında sivri bir uç (damla şekli)
+//  2. Dairenin etrafında beyaz bir kenarlık
+//  3. Ortada kategorinin ikonu (çiplerde kullandığımız ikonların aynısı), beyaz renkte
+// Çizdiğimiz resmi Bitmap olarak Google Maps'e veriyoruz.
 class MarkerIcons(private val context: Context) {
 
     // Her kategorinin pinini bir kere çizip burada saklıyoruz.
     // Harita her yenilendiğinde aynı pini tekrar tekrar çizmeye gerek kalmıyor.
     private val cache = mutableMapOf<Category, BitmapDescriptor>()
 
-    /** Kategorinin pinini döndürüyor. Daha önce çizilmediyse çizip cache'e koyuyor. */
+    // Kategorinin pinini döndürüyor. Daha önce çizilmediyse çizip cache'e koyuyor.
     fun forCategory(category: Category): BitmapDescriptor =
         cache.getOrPut(category) { BitmapDescriptorFactory.fromBitmap(drawPin(category)) }
 
@@ -88,10 +85,8 @@ class MarkerIcons(private val context: Context) {
         private const val PIN_HEIGHT_DP = 48f
         private const val ICON_SIZE_DP = 20f
 
-        /**
-         * Kategorinin rengi. Category'deki markerHue (renk tonu) değerini HSV renk sistemiyle
-         * gerçek bir renge çeviriyoruz. Doygunluk ve parlaklığı sabit tuttuk ki bütün pinler uyumlu görünsün.
-         */
+        // Kategorinin rengi. Category'deki markerHue (renk tonu) değerini HSV renk sistemiyle
+        // gerçek bir renge çeviriyoruz. Doygunluk ve parlaklığı sabit tuttuk ki bütün pinler uyumlu görünsün.
         fun categoryColor(category: Category): Int =
             Color.HSVToColor(floatArrayOf(category.markerHue, 0.75f, 0.85f))
     }

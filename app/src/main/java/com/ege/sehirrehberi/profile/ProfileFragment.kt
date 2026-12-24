@@ -30,16 +30,12 @@ import com.google.android.material.tabs.TabLayout
 import java.text.DateFormat
 import java.util.Date
 
-/**
- * Profil ekranı (alt menüdeki üçüncü sekme).
- *
- * En üstte kullanıcının bilgileri (fotoğraf, ad soyad, yaş, hakkımda) ve "Profili Düzenle" butonu var.
- * Altında üç sayı kartı (favori, mekan, yorum sayısı) ve iki sekme var:
- *  - Eklediğim Mekanlar: kullanıcının haritaya eklediği mekanlar. Buradan düzenleyip silebiliyor.
- *  - Yorumlarım: kullanıcının yazdığı yorumlar ve hangi mekana yazıldıkları
- *
- * İki sekme aynı RecyclerView'ı kullanıyor. Sekme değişince RecyclerView'a sadece diğer adapter'ı veriyoruz.
- */
+// Profil ekranı (alt menüdeki üçüncü sekme).
+// En üstte kullanıcının bilgileri (fotoğraf, ad soyad, yaş, hakkımda) ve "Profili Düzenle" butonu var.
+// Altında üç sayı kartı (favori, mekan, yorum sayısı) ve iki sekme var:
+//  - Eklediğim Mekanlar: kullanıcının haritaya eklediği mekanlar. Buradan düzenleyip silebiliyor.
+//  - Yorumlarım: kullanıcının yazdığı yorumlar ve hangi mekana yazıldıkları
+// İki sekme aynı RecyclerView'ı kullanıyor. Sekme değişince RecyclerView'a sadece diğer adapter'ı veriyoruz.
 class ProfileFragment : Fragment(), PlaceAdapter.Listener {
 
     private lateinit var avatarText: TextView
@@ -58,10 +54,8 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
     private var placeAdapter: PlaceAdapter? = null
     private var reviewAdapter: MyReviewAdapter? = null
 
-    /**
-     * En son gösterdiğimiz profil fotoğrafı. Ekran her veri değişiminde yenileniyor ama fotoğraf çoğu zaman
-     * aynı kalıyor. Aynıysa Base64'ten tekrar çözmemek için hatırlıyoruz.
-     */
+    // En son gösterdiğimiz profil fotoğrafı. Ekran her veri değişiminde yenileniyor ama fotoğraf çoğu zaman
+    // aynı kalıyor. Aynıysa Base64'ten tekrar çözmemek için hatırlıyoruz.
     private var shownPhoto: String? = null
 
     override fun onCreateView(
@@ -146,21 +140,21 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
         PlaceLab.get(requireContext()).removeListener(dataListener)
     }
 
-    /** Ekran dönmeden önce hangi sekmenin seçili olduğunu kaydediyoruz. */
+    // Ekran dönmeden önce hangi sekmenin seçili olduğunu kaydediyoruz.
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         // Fragment gizli sekmedeyken view'ı olmayabiliyor, o zaman kaydedecek bir şey yok
         if (view != null) outState.putInt(KEY_TAB, tabs.selectedTabPosition)
     }
 
-    /** Ekranın tamamını yeniliyor: üstteki bilgiler ve alttaki liste. */
+    // Ekranın tamamını yeniliyor: üstteki bilgiler ve alttaki liste.
     private fun updateUI() {
         if (view == null) return
         updateHeader()
         updateList()
     }
 
-    /** Üst kısım: ad, kullanıcı adı ve yaş, hakkımda yazısı, fotoğraf ve üç sayı kartı. */
+    // Üst kısım: ad, kullanıcı adı ve yaş, hakkımda yazısı, fotoğraf ve üç sayı kartı.
     private fun updateHeader() {
         val user = Session.currentUser ?: return
         val placeLab = PlaceLab.get(requireContext())
@@ -204,17 +198,15 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
         statReviews.text = myReviews().size.toString()
     }
 
-    /** Kullanıcının yorumları. Mekanı silinmiş yorumları göstermiyoruz, çünkü hangi mekana yazıldığını gösteremeyiz. */
+    // Kullanıcının yorumları. Mekanı silinmiş yorumları göstermiyoruz, çünkü hangi mekana yazıldığını gösteremeyiz.
     private fun myReviews(): List<Review> {
         val user = Session.currentUser ?: return emptyList()
         val placeLab = PlaceLab.get(requireContext())
         return placeLab.getReviewsByUser(user.id).filter { placeLab.getPlace(it.placeId) != null }
     }
 
-    /**
-     * Seçili sekmeye göre listeyi dolduruyor. Adapter'ları bir kere oluşturup saklıyoruz,
-     * sonraki seferlerde sadece içindeki listeyi değiştirip "veri değişti" diyoruz.
-     */
+    // Seçili sekmeye göre listeyi dolduruyor. Adapter'ları bir kere oluşturup saklıyoruz,
+    // sonraki seferlerde sadece içindeki listeyi değiştirip "veri değişti" diyoruz.
     @Suppress("NotifyDataSetChanged")
     private fun updateList() {
         val user = Session.currentUser ?: return
@@ -246,7 +238,7 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
         tabHintText.visibility = if (isEmpty) View.GONE else View.VISIBLE
     }
 
-    /** Çıkış yapmadan önce "emin misin?" diye soruyoruz, yanlışlıkla basılırsa çıkış olmasın. */
+    // Çıkış yapmadan önce "emin misin?" diye soruyoruz, yanlışlıkla basılırsa çıkış olmasın.
     private fun confirmLogout() {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.logout_title)
@@ -260,7 +252,7 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
             .show()
     }
 
-    /** Yorumlarım listesinde bir yoruma uzun basınca silmeden önce onay soruyoruz. */
+    // Yorumlarım listesinde bir yoruma uzun basınca silmeden önce onay soruyoruz.
     private fun confirmDeleteReview(review: Review) {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.delete_review_title)
@@ -274,19 +266,19 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
             .show()
     }
 
-    // ===================== Eklediğim Mekanlar listesindeki tıklamalar (PlaceAdapter.Listener) =====================
+    // Eklediğim Mekanlar listesindeki tıklamalar (PlaceAdapter.Listener)
 
-    /** Mekana basınca detayını açıyoruz. */
+    // Mekana basınca detayını açıyoruz.
     override fun onPlaceClicked(place: Place) {
         startActivity(PlaceDetailActivity.newIntent(requireContext(), place.id))
     }
 
-    /** "Mekanı düzenle" butonu: ekleme ekranını bu mekanın id'siyle, yani düzenleme modunda açıyoruz. */
+    // "Mekanı düzenle" butonu: ekleme ekranını bu mekanın id'siyle, yani düzenleme modunda açıyoruz.
     override fun onEditClicked(place: Place) {
         startActivity(AddPlaceActivity.newIntent(requireContext(), place.id))
     }
 
-    /** "Sil" butonu: silme geri alınamadığı için önce onay soruyoruz. Mekanın yorumları ve favori kayıtları da siliniyor. */
+    // "Sil" butonu: silme geri alınamadığı için önce onay soruyoruz. Mekanın yorumları ve favori kayıtları da siliniyor.
     override fun onDeleteClicked(place: Place) {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.delete_title)
@@ -299,9 +291,9 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
             .show()
     }
 
-    // ===================== YORUMLARIM LİSTESİ =====================
+    // Yorumlarım listesi
 
-    /** Yorumlarım listesinin tek bir satırı: mekanın fotoğrafı ve adı, tarih, yıldızlar ve yorum metni. */
+    // Yorumlarım listesinin tek bir satırı: mekanın fotoğrafı ve adı, tarih, yıldızlar ve yorum metni.
     private inner class MyReviewHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val photoView: ImageView = itemView.findViewById(R.id.my_review_photo)
         private val placeNameText: TextView = itemView.findViewById(R.id.my_review_place_name)
@@ -331,7 +323,7 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
         }
     }
 
-    /** Yorumlarım listesinin Adapter'ı. Satırları oluşturup içlerini dolduruyor. */
+    // Yorumlarım listesinin Adapter'ı. Satırları oluşturup içlerini dolduruyor.
     private inner class MyReviewAdapter(var reviews: List<Review>) : RecyclerView.Adapter<MyReviewHolder>() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MyReviewHolder {

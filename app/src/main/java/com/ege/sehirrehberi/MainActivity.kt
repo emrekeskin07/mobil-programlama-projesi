@@ -13,14 +13,11 @@ import com.ege.sehirrehberi.profile.ProfileFragment
 import com.ege.sehirrehberi.saved.SavedPlacesFragment
 import com.google.android.material.bottomnavigation.BottomNavigationView
 
-/**
- * Giriş yaptıktan sonra açılan ana ekran. Altta bir menü (BottomNavigationView) var,
- * üç sekme arasında geçiş yapılıyor: Keşfet (harita) | Kaydedilenler | Profil
- *
- * Her sekme ayrı bir Fragment. Sekme değişince fragment'ı silip baştan oluşturmak yerine
- * diğerlerini gizleyip (hide) seçileni gösteriyoruz (show). Böylece harita her sekme değişiminde
- * baştan yüklenmiyor, kullanıcı geri döndüğünde haritayı bıraktığı yerde buluyor.
- */
+// Giriş yaptıktan sonra açılan ana ekran. Altta bir menü (BottomNavigationView) var,
+// üç sekme arasında geçiş yapılıyor: Keşfet (harita) | Kaydedilenler | Profil
+// Her sekme ayrı bir Fragment. Sekme değişince fragment'ı silip baştan oluşturmak yerine
+// diğerlerini gizleyip (hide) seçileni gösteriyoruz (show). Böylece harita her sekme değişiminde
+// baştan yüklenmiyor, kullanıcı geri döndüğünde haritayı bıraktığı yerde buluyor.
 class MainActivity : AppCompatActivity() {
 
     private lateinit var bottomNav: BottomNavigationView
@@ -62,7 +59,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Seçilen sekmenin fragment'ını gösterip diğerlerini gizliyor. O sekme ilk kez açılıyorsa fragment'ı oluşturuyor. */
+    // Seçilen sekmenin fragment'ını gösterip diğerlerini gizliyor. O sekme ilk kez açılıyorsa fragment'ı oluşturuyor.
     private fun showTab(itemId: Int) {
         val tag = tagFor(itemId)
         val fm = supportFragmentManager
@@ -83,14 +80,14 @@ class MainActivity : AppCompatActivity() {
         transaction.commit()
     }
 
-    /** Menüdeki sekmeye göre hangi fragment oluşturulacak. */
+    // Menüdeki sekmeye göre hangi fragment oluşturulacak.
     private fun createTabFragment(itemId: Int): Fragment = when (itemId) {
         R.id.nav_saved -> SavedPlacesFragment()
         R.id.nav_profile -> ProfileFragment()
         else -> ExploreMapFragment()
     }
 
-    /** Her sekmenin fragment'ına verdiğimiz isim (tag). Sonradan fragment'ı bu isimle buluyoruz. */
+    // Her sekmenin fragment'ına verdiğimiz isim (tag). Sonradan fragment'ı bu isimle buluyoruz.
     private fun tagFor(itemId: Int): String = when (itemId) {
         R.id.nav_saved -> TAG_SAVED
         R.id.nav_profile -> TAG_PROFILE

@@ -22,13 +22,10 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import java.io.File
 
-/**
- * Profil düzenleme ekranı: profil fotoğrafı, ad, soyad, yaş ve "hakkımda".
- *
- * Fotoğrafı mekan ekleme ekranındaki gibi galeriden seçiyoruz. Seçilen resmi önce geçici bir dosyaya
- * kopyalıyoruz, "Kaydet"e basılınca küçültüp Base64 olarak Firestore'a yazıyoruz.
- * Kullanıcı kaydetmeden çıkarsa eski fotoğrafı olduğu gibi kalıyor.
- */
+// Profil düzenleme ekranı: profil fotoğrafı, ad, soyad, yaş ve "hakkımda".
+// Fotoğrafı mekan ekleme ekranındaki gibi galeriden seçiyoruz. Seçilen resmi önce geçici bir dosyaya
+// kopyalıyoruz, "Kaydet"e basılınca küçültüp Base64 olarak Firestore'a yazıyoruz.
+// Kullanıcı kaydetmeden çıkarsa eski fotoğrafı olduğu gibi kalıyor.
 class EditProfileFragment : Fragment() {
 
     private var pendingPhotoPath: String? = null   // yeni seçilen ama henüz kaydedilmemiş fotoğrafın dosyası
@@ -97,10 +94,8 @@ class EditProfileFragment : Fragment() {
         return view
     }
 
-    /**
-     * Yuvarlak alanda hangi resim görünecek? Sırasıyla: yeni seçilen fotoğraf, kayıtlı fotoğraf,
-     * ikisi de yoksa kullanıcı adının baş harfi.
-     */
+    // Yuvarlak alanda hangi resim görünecek? Sırasıyla: yeni seçilen fotoğraf, kayıtlı fotoğraf,
+    // ikisi de yoksa kullanıcı adının baş harfi.
     private fun showCurrentPhoto() {
         val pending = pendingPhotoPath
         val savedPhoto = if (photoRemoved) null else PlaceLab.get(requireContext()).profile.photo
@@ -116,7 +111,7 @@ class EditProfileFragment : Fragment() {
         removePhotoButton.visibility = if (bitmap != null) View.VISIBLE else View.GONE
     }
 
-    /** Galeriyi açıyor. "Bana bir resim ver" diyen örtülü bir intent gönderiyoruz. */
+    // Galeriyi açıyor. "Bana bir resim ver" diyen örtülü bir intent gönderiyoruz.
     @Suppress("DEPRECATION")
     private fun pickPhoto() {
         val pickIntent = Intent(Intent.ACTION_GET_CONTENT).apply { type = "image/*" }
@@ -128,7 +123,7 @@ class EditProfileFragment : Fragment() {
         }
     }
 
-    /** Galeriden resim seçilince buraya dönüyoruz. Seçilen resmi geçici dosyaya kopyalayıp önizlemede gösteriyoruz. */
+    // Galeriden resim seçilince buraya dönüyoruz. Seçilen resmi geçici dosyaya kopyalayıp önizlemede gösteriyoruz.
     @Deprecated("startActivityForResult ile açılan galeriden dönen sonucu alıyor")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -177,7 +172,7 @@ class EditProfileFragment : Fragment() {
         requireActivity().finish()
     }
 
-    /** Ekran dönmeden önce seçilen fotoğrafın yolunu ve "kaldır" bilgisini Bundle'a koyuyoruz. */
+    // Ekran dönmeden önce seçilen fotoğrafın yolunu ve "kaldır" bilgisini Bundle'a koyuyoruz.
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_PENDING_PHOTO, pendingPhotoPath)
@@ -189,7 +184,7 @@ class EditProfileFragment : Fragment() {
         private const val KEY_PENDING_PHOTO = "pending_photo"
         private const val KEY_PHOTO_REMOVED = "photo_removed"
 
-        /** Profil fotoğrafı küçük bir dairede görünüyor, 400 piksel yetiyor (yaklaşık 30 KB). */
+        // Profil fotoğrafı küçük bir dairede görünüyor, 400 piksel yetiyor (yaklaşık 30 KB).
         private const val PROFILE_PHOTO_SIZE = 400
         private const val MIN_AGE = 13
         private const val MAX_AGE = 120

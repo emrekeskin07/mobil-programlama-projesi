@@ -8,13 +8,10 @@ import java.util.UUID
 // rahatça altında kalıyor. Aynı sınırı firestore.rules dosyasında sunucu tarafında da kontrol ediyoruz.
 const val MAX_PLACE_PHOTOS = 4
 
-/**
- * Haritada gösterdiğimiz bir mekan ya da etkinlik.
- *
- * Firestore'da "places" koleksiyonunda duruyor, belgenin adı mekanın id'si.
- * Ortalama puanı burada tutmuyoruz. Puanı her seferinde yorumlardan hesaplıyoruz
- * (PlaceLab.getRatingSummary), böylece yorum eklenince ya da silinince ayrıca güncellemek gerekmiyor.
- */
+// Haritada gösterdiğimiz bir mekan ya da etkinlik.
+// Firestore'da "places" koleksiyonunda duruyor, belgenin adı mekanın id'si.
+// Ortalama puanı burada tutmuyoruz. Puanı her seferinde yorumlardan hesaplıyoruz
+// (PlaceLab.getRatingSummary), böylece yorum eklenince ya da silinince ayrıca güncellemek gerekmiyor.
 data class Place(
     val id: UUID = UUID.randomUUID(),
     var name: String = "",
@@ -29,15 +26,13 @@ data class Place(
     var ownerId: String? = null     // mekanı ekleyen kullanıcının Firebase uid'si
 ) {
 
-    /** Kapak fotoğrafı. Listelerde, haritadaki kartta ve küçük resimlerde sadece bunu gösteriyoruz. */
+    // Kapak fotoğrafı. Listelerde, haritadaki kartta ve küçük resimlerde sadece bunu gösteriyoruz.
     val photo: String?
         get() = photos.firstOrNull()
 
-    /**
-     * Mekan şu an açık mı diye bakıyor. Çalışma saatlerinin "09:00 - 22:00" gibi yazılmış olması lazım.
-     * Etkinliklerde tek bir saat yazıyor ("20:00"), saat anlaşılmıyorsa da null döndürüyoruz,
-     * yani "bilmiyoruz" demek. Ekranda null gelince açık/kapalı yazısını hiç göstermiyoruz.
-     */
+    // Mekan şu an açık mı diye bakıyor. Çalışma saatlerinin "09:00 - 22:00" gibi yazılmış olması lazım.
+    // Etkinliklerde tek bir saat yazıyor ("20:00"), saat anlaşılmıyorsa da null döndürüyoruz,
+    // yani "bilmiyoruz" demek. Ekranda null gelince açık/kapalı yazısını hiç göstermiyoruz.
     fun isOpenNow(now: Calendar = Calendar.getInstance()): Boolean? {
         val parts = openingHours.split("-").map { it.trim() }
         if (parts.size != 2) return null
@@ -56,7 +51,7 @@ data class Place(
         }
     }
 
-    /** "09:30" gibi bir saati gece yarısından itibaren geçen dakikaya çeviriyor (570). Yanlış yazılmışsa null. */
+    // "09:30" gibi bir saati gece yarısından itibaren geçen dakikaya çeviriyor (570). Yanlış yazılmışsa null.
     private fun toMinutes(time: String): Int? {
         val pieces = time.split(":")
         if (pieces.size != 2) return null

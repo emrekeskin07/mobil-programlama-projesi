@@ -6,10 +6,8 @@ import androidx.fragment.app.Fragment
 import com.ege.sehirrehberi.SingleFragmentActivity
 import java.util.UUID
 
-/**
- * Mekan ekleme ekranı. Düzenleme için de aynı ekranı kullanıyoruz:
- * Intent'le bir mekan id'si gelirse o mekanı düzenliyoruz, gelmezse yeni mekan ekliyoruz.
- */
+// Mekan ekleme ekranı. Düzenleme için de aynı ekranı kullanıyoruz:
+// Intent'le bir mekan id'si gelirse o mekanı düzenliyoruz, gelmezse yeni mekan ekliyoruz.
 class AddPlaceActivity : SingleFragmentActivity() {
 
     override fun createFragment(): Fragment {
@@ -21,7 +19,7 @@ class AddPlaceActivity : SingleFragmentActivity() {
     companion object {
         private const val EXTRA_PLACE_ID = "com.ege.sehirrehberi.edit_place_id"
 
-        /** Bu ekranı açan Intent. Yeni mekan için placeId olarak null gönderiliyor. */
+        // Bu ekranı açan Intent. Yeni mekan için placeId olarak null gönderiliyor.
         fun newIntent(context: Context, placeId: UUID?): Intent =
             Intent(context, AddPlaceActivity::class.java).apply {
                 if (placeId != null) putExtra(EXTRA_PLACE_ID, placeId.toString())

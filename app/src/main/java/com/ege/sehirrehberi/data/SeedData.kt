@@ -12,26 +12,21 @@ import com.google.firebase.auth.FirebaseAuthUserCollisionException
 import com.google.firebase.firestore.FirebaseFirestore
 import java.util.UUID
 
-/**
- * Uygulamanın hazır verileri: 3 kullanıcı, 4 mekan, 4 etkinlik ve yorumlar.
- * Uygulamayı ilk açan kişi boş bir haritayla karşılaşmasın diye bunları baştan yüklüyoruz.
- *
- * Giriş ekranı açılınca seedIfNeeded() fonksiyonunu çağırıyor. Bu fonksiyon şunları yapıyor:
- *   1. Firestore'da "meta/seed_v2" belgesi var mı diye bakıyor. Varsa veriler daha önce yüklenmiş, hiçbir şey yapmıyor.
- *   2. Yoksa demo, ayse ve can hesaplarını Firebase Authentication'da oluşturuyor.
- *   3. Mekanları, yorumları ve favorileri tek bir batch ile Firestore'a yazıp "meta/seed_v2" belgesini oluşturuyor.
- *   4. Firebase'de hesap oluşturunca o hesapla otomatik giriş yapılıyor, bu yüzden en sonda çıkış yapıyor.
- * Böylece veriler sadece bir kere yükleniyor, hangi telefon önce açılırsa o yüklüyor.
- *
- * Verileri sıfırlamak için Firebase Console'dan "meta" koleksiyonunu silip uygulamayı açmak yetiyor.
- * Mekanların id'leri hep aynı olduğu için tekrar yüklenince kopyaları oluşmuyor, eskilerinin üzerine yazılıyor.
- *
- * Mekan isimleri uydurma, koordinatlar İzmir'deki gerçek semtlere yakın.
- * Fotoğraflar res/drawable-nodpi klasöründe (Unsplash'ten, ücretsiz lisanslı).
- */
+// Uygulamanın hazır verileri: 3 kullanıcı, 4 mekan, 4 etkinlik ve yorumlar.
+// Uygulamayı ilk açan kişi boş bir haritayla karşılaşmasın diye bunları baştan yüklüyoruz.
+// Giriş ekranı açılınca seedIfNeeded() fonksiyonunu çağırıyor. Bu fonksiyon şunları yapıyor:
+//   1. Firestore'da "meta/seed_v2" belgesi var mı diye bakıyor. Varsa veriler daha önce yüklenmiş, hiçbir şey yapmıyor.
+//   2. Yoksa demo, ayse ve can hesaplarını Firebase Authentication'da oluşturuyor.
+//   3. Mekanları, yorumları ve favorileri tek bir batch ile Firestore'a yazıp "meta/seed_v2" belgesini oluşturuyor.
+//   4. Firebase'de hesap oluşturunca o hesapla otomatik giriş yapılıyor, bu yüzden en sonda çıkış yapıyor.
+// Böylece veriler sadece bir kere yükleniyor, hangi telefon önce açılırsa o yüklüyor.
+// Verileri sıfırlamak için Firebase Console'dan "meta" koleksiyonunu silip uygulamayı açmak yetiyor.
+// Mekanların id'leri hep aynı olduğu için tekrar yüklenince kopyaları oluşmuyor, eskilerinin üzerine yazılıyor.
+// Mekan isimleri uydurma, koordinatlar İzmir'deki gerçek semtlere yakın.
+// Fotoğraflar res/drawable-nodpi klasöründe (Unsplash'ten, ücretsiz lisanslı).
 object SeedData {
 
-    /** Hazır hesapların ortak şifresi. Firebase şifrenin en az 6 karakter olmasını istiyor. */
+    // Hazır hesapların ortak şifresi. Firebase şifrenin en az 6 karakter olmasını istiyor.
     const val PASSWORD = "123456"
     private val USERNAMES = listOf("demo", "ayse", "can")
 
@@ -48,13 +43,13 @@ object SeedData {
     private var isDone = false
     private val waitingCallbacks = mutableListOf<() -> Unit>()
 
-    /** Bugünden belli bir gün sonrasının tarihi. Etkinlik tarihlerini böyle veriyoruz ki hep ileride görünsünler. */
+    // Bugünden belli bir gün sonrasının tarihi. Etkinlik tarihlerini böyle veriyoruz ki hep ileride görünsünler.
     private fun daysFromNow(days: Int): Long = System.currentTimeMillis() + days * ONE_DAY_MS
 
-    /** İsimden UUID üretiyor. Aynı isim her seferinde aynı id'yi veriyor, böylece mekanlar tekrar yüklenince kopyalanmıyor. */
+    // İsimden UUID üretiyor. Aynı isim her seferinde aynı id'yi veriyor, böylece mekanlar tekrar yüklenince kopyalanmıyor.
     private fun seedId(name: String): UUID = UUID.nameUUIDFromBytes("seed:$name".toByteArray())
 
-    /** Veriler yüklenmemişse yüklüyor. İş bitince (ya da yüklemeye gerek yoksa hemen) onDone'ı çağırıyor. */
+    // Veriler yüklenmemişse yüklüyor. İş bitince (ya da yüklemeye gerek yoksa hemen) onDone'ı çağırıyor.
     fun seedIfNeeded(context: Context, onDone: () -> Unit) {
         if (isDone) {
             onDone()
@@ -72,11 +67,9 @@ object SeedData {
             .addOnFailureListener { finish() }   // internet yoksa şimdilik geçiyoruz, bir sonraki açılışta tekrar deneniyor
     }
 
-    /**
-     * Hesapları sırayla oluşturuyor. Firebase'den bir hesabın cevabı gelmeden diğerine geçemiyoruz,
-     * bu yüzden fonksiyon her cevap gelince kendini tekrar çağırıyor. Üç hesap da bitince verileri yazmaya geçiyor.
-     * @param userIds şimdiye kadar oluşturulan hesaplar: kullanıcı adı -> Firebase uid
-     */
+    // Hesapları sırayla oluşturuyor. Firebase'den bir hesabın cevabı gelmeden diğerine geçemiyoruz,
+    // bu yüzden fonksiyon her cevap gelince kendini tekrar çağırıyor. Üç hesap da bitince verileri yazmaya geçiyor.
+    // userIds şu ana kadar açılan hesaplar, kullanıcı adı -> Firebase uid
     private fun createUsers(context: Context, userIds: MutableMap<String, String>) {
         if (userIds.size == USERNAMES.size) {
             writeData(context, userIds)
@@ -105,7 +98,7 @@ object SeedData {
             }
     }
 
-    /** Üç hesabın uid'si belli olunca mekanları, yorumları ve favorileri hazırlayıp Firestore'a yazıyor. */
+    // Üç hesabın uid'si belli olunca mekanları, yorumları ve favorileri hazırlayıp Firestore'a yazıyor.
     private fun writeData(context: Context, userIds: Map<String, String>) {
         val demo = userIds.getValue("demo")
         val ayse = userIds.getValue("ayse")
@@ -115,7 +108,7 @@ object SeedData {
         fun photo(@DrawableRes resId: Int): List<String> =
             listOfNotNull(PhotoUtils.encodeResourceToBase64(context, resId))
 
-        // ---- Mekanlar ve etkinlikler ----
+        // Mekanlar ve etkinlikler
         // Her mekanın sahibi (ownerId) hazır hesaplardan biri, böylece o hesapla girince mekanı düzenleyebiliyor
         val kordonKahve = Place(
             id = seedId("kordon_kahve"),
@@ -213,7 +206,7 @@ object SeedData {
         // Hepsini tek bir listede topluyoruz ki aşağıda döngüyle yazabilelim
         val places = listOf(kordonKahve, kitapKafe, kampusSalon, ortakOfis, acikHavaKonser, cazGecesi, fotoSergi, resimSergi)
 
-        // ---- Yorumlar ----
+        // Yorumlar
         // Kısa yazabilmek için küçük bir yardımcı fonksiyon. daysAgo: yorum kaç gün önce yazılmış gibi görünsün.
         fun review(key: String, place: Place, userId: String, username: String, rating: Float, text: String, daysAgo: Int) =
             Review(seedId("review_$key"), place.id, userId, username, rating, text, daysFromNow(-daysAgo))
@@ -232,7 +225,7 @@ object SeedData {
             review("11", resimSergi, ayse, "ayse", 4f, "Genç sanatçıları desteklemek için gidin.", 5)
         )
 
-        // ---- Hepsini tek bir batch ile yazıyoruz: ya hepsi yazılıyor ya hiçbiri, yarım kalmıyor ----
+        // Hepsini tek bir batch ile yazıyoruz, ya hepsi yazılıyor ya hiçbiri, yarım kalmıyor
         val batch = db.batch()
         userIds.forEach { (username, uid) ->
             batch.set(db.collection(PlaceLab.USERS).document(uid), mapOf(Fields.USERNAME to username))
@@ -252,7 +245,7 @@ object SeedData {
         batch.commit().addOnCompleteListener { finish() }
     }
 
-    /** Yükleme bitti (ya da yarıda kaldı): oturumu kapatıp bekleyen ekranlara haber veriyor. */
+    // Yükleme bitti (ya da yarıda kaldı): oturumu kapatıp bekleyen ekranlara haber veriyor.
     private fun finish() {
         auth.signOut()
         isRunning = false

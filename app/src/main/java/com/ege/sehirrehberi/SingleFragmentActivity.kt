@@ -8,23 +8,20 @@ import com.ege.sehirrehberi.auth.AuthActivity
 import com.ege.sehirrehberi.data.Session
 import com.google.android.material.appbar.MaterialToolbar
 
-/**
- * Tek bir fragment gösteren ekranların ortak Activity sınıfı.
- *
- * Bizim ekranlarımızın çoğu aynı şekilde çalışıyor: bir Activity var ve içinde tek bir Fragment duruyor.
- * Fragment'ı ekrana ekleme kodu her Activity'de aynı olacağı için bu kodu bir kere buraya yazdık.
- * Diğer Activity'ler bu sınıftan türüyor ve sadece createFragment() ile hangi fragment'ı göstereceğini söylüyor.
- * Sınıf abstract, çünkü kendi başına bir ekran değil, sadece diğer ekranlara temel oluyor.
- */
+// Tek bir fragment gösteren ekranların ortak Activity sınıfı.
+// Bizim ekranlarımızın çoğu aynı şekilde çalışıyor: bir Activity var ve içinde tek bir Fragment duruyor.
+// Fragment'ı ekrana ekleme kodu her Activity'de aynı olacağı için bu kodu bir kere buraya yazdık.
+// Diğer Activity'ler bu sınıftan türüyor ve sadece createFragment() ile hangi fragment'ı göstereceğini söylüyor.
+// Sınıf abstract, çünkü kendi başına bir ekran değil, sadece diğer ekranlara temel oluyor.
 abstract class SingleFragmentActivity : AppCompatActivity() {
 
-    /** Bu ekranda hangi fragment gösterilecek. Her alt sınıf kendisi yazıyor. */
+    // Bu ekranda hangi fragment gösterilecek. Her alt sınıf kendisi yazıyor.
     protected abstract fun createFragment(): Fragment
 
-    /** Giriş yapmadan açılabilen tek ekran giriş ekranı, o bunu false yapıyor. */
+    // Giriş yapmadan açılabilen tek ekran giriş ekranı, o bunu false yapıyor.
     protected open val requiresLogin: Boolean = true
 
-    /** Kendi toolbar'ı olan (detay) ya da toolbar istemeyen (giriş) ekranlar bunu false yapıyor. */
+    // Kendi toolbar'ı olan (detay) ya da toolbar istemeyen (giriş) ekranlar bunu false yapıyor.
     protected open val showToolbar: Boolean = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,7 +60,7 @@ abstract class SingleFragmentActivity : AppCompatActivity() {
         }
     }
 
-    /** Toolbar'daki geri okuna basılınca bu ekranı kapatıp bir önceki ekrana dönüyoruz. */
+    // Toolbar'daki geri okuna basılınca bu ekranı kapatıp bir önceki ekrana dönüyoruz.
     override fun onSupportNavigateUp(): Boolean {
         finish()
         return true

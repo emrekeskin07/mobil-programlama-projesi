@@ -52,26 +52,23 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.snackbar.Snackbar
 import java.util.UUID
 
-/**
- * Keşfet ekranı: GPS konumu, mekan pinleri, arama, kategori çipleri, filtre paneli ve alttaki kayar kart.
- *
- * Fragment OnMapReadyCallback interface'ini uyguluyor. Harita yüklenip kullanıma hazır olunca
- * Google Maps bizim onMapReady fonksiyonumuzu çağırıyor, pinleri falan orada çiziyoruz.
- */
+// Keşfet ekranı: GPS konumu, mekan pinleri, arama, kategori çipleri, filtre paneli ve alttaki kayar kart.
+// Fragment OnMapReadyCallback interface'ini uyguluyor. Harita yüklenip kullanıma hazır olunca
+// Google Maps bizim onMapReady fonksiyonumuzu çağırıyor, pinleri falan orada çiziyoruz.
 class ExploreMapFragment : Fragment(), OnMapReadyCallback {
 
-    // ---- Üst kısım ----
+    // Üst kısım
     private lateinit var topBar: View
     private lateinit var searchField: EditText
     private lateinit var filterButton: ImageButton
     private lateinit var categoryGroup: ChipGroup
 
-    // ---- Sağ alttaki butonlar ----
+    // Sağ alttaki butonlar
     private lateinit var fabColumn: View
     private lateinit var myLocationButton: FloatingActionButton
     private lateinit var addPlaceButton: FloatingActionButton
 
-    // ---- Alttaki kayar kart (BottomSheet) ----
+    // Alttaki kayar kart (BottomSheet)
     private lateinit var placeSheet: View
     private lateinit var sheetBehavior: BottomSheetBehavior<View>
 
@@ -107,11 +104,9 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
     private var savedCameraTarget: LatLng? = null
     private var savedCameraZoom: Float = LocationHelper.DEFAULT_ZOOM
 
-    /*
-     * Konum izni isteme. Android 6'dan beri konum izni sadece manifeste yazmakla olmuyor,
-     * uygulama çalışırken kullanıcıya ayrıca sorulması gerekiyor.
-     * Kullanıcı izin verirse haritada mavi nokta görünür ve kamera konuma gider.
-     */
+    // Konum izni isteme. Android 6'dan beri konum izni sadece manifeste yazmakla olmuyor,
+    // uygulama çalışırken kullanıcıya ayrıca sorulması gerekiyor.
+    // Kullanıcı izin verirse haritada mavi nokta görünür ve kamera konuma gider.
     private val locationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { results ->
             if (results.values.any { it }) {
@@ -240,10 +235,8 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         return view
     }
 
-    /**
-     * Alttaki kart: BottomSheetBehavior ile alttan çıkan, yukarı çekilince büyüyen,
-     * aşağı çekilince kapanan kart. Kart hareket ettikçe sağdaki butonları da onunla birlikte kaydırıyoruz.
-     */
+    // Alttaki kart: BottomSheetBehavior ile alttan çıkan, yukarı çekilince büyüyen,
+    // aşağı çekilince kapanan kart. Kart hareket ettikçe sağdaki butonları da onunla birlikte kaydırıyoruz.
     private fun setUpPlaceSheet(view: View) {
         sheetBehavior = BottomSheetBehavior.from(placeSheet)
         sheetBehavior.isHideable = true
@@ -288,12 +281,10 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    /**
-     * Kartın alt kısmındaki ek bilgilerin (açıklama, adres, saat) saydamlığı.
-     * slideOffset: kart kapalıyken (peek) 0, tamamen açıkken 1. Yazılar kart yukarı çekildikçe belirginleşir,
-     * kapalıyken hiç görünmez (önceden açıklamanın ilk satırı kartın altından ucundan görünüyordu).
-     * Yatayda kart hep tam açık olduğu için yazılar hep görünür.
-     */
+    // Kartın alt kısmındaki ek bilgilerin (açıklama, adres, saat) saydamlığı.
+    // slideOffset: kart kapalıyken (peek) 0, tamamen açıkken 1. Yazılar kart yukarı çekildikçe belirginleşir,
+    // kapalıyken hiç görünmez (önceden açıklamanın ilk satırı kartın altından ucundan görünüyordu).
+    // Yatayda kart hep tam açık olduğu için yazılar hep görünür.
     private fun updateSheetDetails(slideOffset: Float? = null) {
         sheetDetails.alpha = when {
             isLandscape -> 1f
@@ -303,15 +294,12 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    /**
-     * Kapalı (peek) kartın yüksekliğini içeriğe göre ayarlar: butonların altında 24dp boşluk kalsın.
-     * Sabit bir değer verince uzun isimli (iki satır) mekanlarda ya da telefonun yazı boyutu büyütülünce
-     * butonlar alt menünün arkasına giriyordu.
-     *
-     * Ölçüler ancak görünüm yerleştikten (layout) sonra doğru olduğu için bu fonksiyon buton satırının
-     * OnLayoutChangeListener'ından çağrılıyor (bkz. setUpPlaceSheet): satırın yeri her değiştiğinde
-     * (başka mekan, iki satırlık isim, yazı boyutu) yeniden hesaplanıyor.
-     */
+    // Kapalı (peek) kartın yüksekliğini içeriğe göre ayarlar: butonların altında 24dp boşluk kalsın.
+    // Sabit bir değer verince uzun isimli (iki satır) mekanlarda ya da telefonun yazı boyutu büyütülünce
+    // butonlar alt menünün arkasına giriyordu.
+    // Ölçüler ancak görünüm yerleştikten (layout) sonra doğru olduğu için bu fonksiyon buton satırının
+    // OnLayoutChangeListener'ından çağrılıyor (bkz. setUpPlaceSheet): satırın yeri her değiştiğinde
+    // (başka mekan, iki satırlık isim, yazı boyutu) yeniden hesaplanıyor.
     private fun updatePeekHeight() {
         if (isLandscape || !isAdded) return     // yatayda kapalı durum yok (skipCollapsed)
         val buttonRow = placeSheet.findViewById<View>(R.id.card_button_row)
@@ -329,10 +317,8 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    /**
-     * Liste görünümü: RecyclerView + Kaydedilenler/Profil'deki ortak PlaceAdapter (Mode.BROWSE).
-     * Haritayla aynı arama, kategori ve filtreler uygulanıyor; satıra basınca detay ekranı açılıyor.
-     */
+    // Liste görünümü: RecyclerView + Kaydedilenler/Profil'deki ortak PlaceAdapter (Mode.BROWSE).
+    // Haritayla aynı arama, kategori ve filtreler uygulanıyor; satıra basınca detay ekranı açılıyor.
     private fun setUpList() {
         exploreList.layoutManager = LinearLayoutManager(requireContext())
 
@@ -355,7 +341,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         applyViewMode()
     }
 
-    /** Seçili görünüme (harita / liste) göre ekranı düzenler. */
+    // Seçili görünüme (harita / liste) göre ekranı düzenler.
     private fun applyViewMode() {
         listContainer.visibility = if (isListMode) View.VISIBLE else View.GONE
         // Listede "konumum" butonunun anlamı yok; + butonu iki görünümde de kalıyor
@@ -369,7 +355,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         )
     }
 
-    /** Listeyi verilen mekanlarla günceller. Konum biliniyorsa en yakın mekan en üstte. */
+    // Listeyi verilen mekanlarla günceller. Konum biliniyorsa en yakın mekan en üstte.
     private fun updateList(places: List<Place>) {
         val sorted = places.sortedBy { LocationHelper.distanceTo(it) ?: Float.MAX_VALUE }
         val adapter = listAdapter
@@ -387,15 +373,13 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         listEmptyText.visibility = if (sorted.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    /**
-     * Yatay ekranda yükseklik çok az olduğu için dikey düzen sığmıyor
-     * (alttaki kart ekranı kaplıyor, butonlar arama çubuğuna biniyor).
-     * Ayrı bir layout-land dosyası yazmak yerine aynı görünümleri kodda yeniden yerleştiriyoruz:
-     *  - Arama çubuğu: sol üstte dar (en fazla 360dp)
-     *  - Kategori çipleri: arama çubuğunun altında, kaydırmadan hepsi görünsün diye 2 sıraya sarılıyor
-     *  - Mekan kartı: sağ tarafta panel, tam açılınca ekranın üstüne kadar çıkabilir
-     *  - Konumum ve + butonları: sağ altta; kart açılınca kartın soluna kayıyor (updateOverlayPositions)
-     */
+    // Yatay ekranda yükseklik çok az olduğu için dikey düzen sığmıyor
+    // (alttaki kart ekranı kaplıyor, butonlar arama çubuğuna biniyor).
+    // Ayrı bir layout-land dosyası yazmak yerine aynı görünümleri kodda yeniden yerleştiriyoruz:
+    //  - Arama çubuğu: sol üstte dar (en fazla 360dp)
+    //  - Kategori çipleri: arama çubuğunun altında, kaydırmadan hepsi görünsün diye 2 sıraya sarılıyor
+    //  - Mekan kartı: sağ tarafta panel, tam açılınca ekranın üstüne kadar çıkabilir
+    //  - Konumum ve + butonları: sağ altta; kart açılınca kartın soluna kayıyor (updateOverlayPositions)
     private fun applyLandscapeLayout() {
         val density = resources.displayMetrics.density
         val screenWidthPx = (resources.configuration.screenWidthDp * density).toInt()
@@ -429,10 +413,8 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    /**
-     * Kart ne kadar açıksa sağ alttaki butonları o kadar yukarı kaydırır.
-     * Haritaya da kenar boşluğu (padding) veriyoruz ki Google logosu ve pinler kartın altında kalmasın.
-     */
+    // Kart ne kadar açıksa sağ alttaki butonları o kadar yukarı kaydırır.
+    // Haritaya da kenar boşluğu (padding) veriyoruz ki Google logosu ve pinler kartın altında kalmasın.
     private fun updateOverlayPositions() {
         if (isLandscape) {
             // Yatayda kart sağda açılıyor. Kart açıkken (bir mekan seçiliyken) sağ alttaki butonlar
@@ -450,7 +432,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         map?.setPadding(0, topBar.height, 0, visibleSheetHeight)
     }
 
-    /** Harita kullanıma hazır olduğunda çağrılır. */
+    // Harita kullanıma hazır olduğunda çağrılır.
     override fun onMapReady(googleMap: GoogleMap) {
         if (!isAdded) return    // harita hazır olana kadar kullanıcı ekrandan çıkmış olabilir
         map = googleMap
@@ -492,11 +474,9 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         selectedPlaceId?.let { showPlaceCard(it) }
     }
 
-    /**
-     * Haritada kullanıcının konumunu (mavi nokta) açar ve konumu bulur.
-     * moveCamera true ise kamerayı GPS konumuna götürür.
-     * fromButton true ise (Konumum butonuna basıldıysa) konum bulunamayınca kullanıcıya uyarı gösterir.
-     */
+    // Haritada kullanıcının konumunu (mavi nokta) açar ve konumu bulur.
+    // moveCamera true ise kamerayı GPS konumuna götürür.
+    // fromButton true ise (Konumum butonuna basıldıysa) konum bulunamayınca kullanıcıya uyarı gösterir.
     @SuppressLint("MissingPermission") // hasPermission ile kontrol ediliyor
     private fun enableMyLocation(moveCamera: Boolean, fromButton: Boolean = false) {
         val googleMap = map ?: return
@@ -546,17 +526,15 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         selectedPlaceId?.let { showPlaceCard(it) }
     }
 
-    /** Seçili kategori, arama metni ve filtrelere uyan mekanlar. */
+    // Seçili kategori, arama metni ve filtrelere uyan mekanlar.
     private fun currentPlaces(): List<Place> {
         val placeLab = PlaceLab.get(requireContext())
         return placeLab.getPlaces(selectedCategory(), searchField.text.toString())
             .filter { filter.matches(it, placeLab.getRatingSummary(it.id).first) }
     }
 
-    /**
-     * Kamerayı mekanlara götürür: tek mekan varsa ona yakınlaşır,
-     * birden fazlaysa hepsini ekrana sığdırır (LatLngBounds). Liste boşsa kamera yerinde kalır.
-     */
+    // Kamerayı mekanlara götürür: tek mekan varsa ona yakınlaşır,
+    // birden fazlaysa hepsini ekrana sığdırır (LatLngBounds). Liste boşsa kamera yerinde kalır.
     private fun focusCamera(places: List<Place>) {
         val googleMap = map ?: return
         when (places.size) {
@@ -576,10 +554,8 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    /**
-     * Seçili kategori, arama metni ve filtrelere göre listeyi günceller ve pinleri baştan çizer.
-     * Gösterilen mekanları döndürür (arama kamerayı bunlara götürmek için kullanıyor).
-     */
+    // Seçili kategori, arama metni ve filtrelere göre listeyi günceller ve pinleri baştan çizer.
+    // Gösterilen mekanları döndürür (arama kamerayı bunlara götürmek için kullanıyor).
     private fun refreshMarkers(): List<Place> {
         val places = currentPlaces()
         updateList(places)
@@ -604,7 +580,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         return places
     }
 
-    /** Seçili çipe göre kategori. "Tümü" seçiliyse null. */
+    // Seçili çipe göre kategori. "Tümü" seçiliyse null.
     private fun selectedCategory(): Category? = when (categoryGroup.checkedChipId) {
         R.id.filter_kafe -> Category.KAFE
         R.id.filter_calisma -> Category.CALISMA_ALANI
@@ -613,7 +589,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         else -> null
     }
 
-    /** Alttaki kartı seçilen mekanın bilgileriyle doldurur ve açar. */
+    // Alttaki kartı seçilen mekanın bilgileriyle doldurur ve açar.
     private fun showPlaceCard(placeId: UUID) {
         val placeLab = PlaceLab.get(requireContext())
         val place = placeLab.getPlace(placeId)
@@ -677,7 +653,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         sheetBehavior.state = BottomSheetBehavior.STATE_HIDDEN
     }
 
-    // ===================== FİLTRE PANELİ (BottomSheetDialogFragment) =====================
+    // Filtre paneli (BottomSheetDialogFragment)
 
     @Suppress("DEPRECATION")
     private fun showFilterSheet() {
@@ -687,16 +663,14 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         sheet.show(parentFragmentManager, DIALOG_FILTER)
     }
 
-    /** Filtre ikonu, filtre seçiliyse ana renkte görünür. */
+    // Filtre ikonu, filtre seçiliyse ana renkte görünür.
     private fun updateFilterButton() {
         val colorRes = if (filter.isActive) R.color.primary else R.color.on_surface_variant
         filterButton.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(requireContext(), colorRes))
     }
 
-    /**
-     * Filtre paneli "Uygula"ya basılınca seçilen filtreleri buraya gönderiyor.
-     * Android Studio bu fonksiyonun üstünü çiziyor (deprecated), ama hâlâ çalışıyor.
-     */
+    // Filtre paneli "Uygula"ya basılınca seçilen filtreleri buraya gönderiyor.
+    // Android Studio bu fonksiyonun üstünü çiziyor (deprecated), ama hâlâ çalışıyor.
     @Deprecated("Filtre panelinden dönen sonucu alıyor")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -711,7 +685,7 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    // ===================== DÖNDÜRME (onSaveInstanceState) =====================
+    // Ekran dönünce durumu kaydetme (onSaveInstanceState)
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)

@@ -7,14 +7,11 @@ import com.ege.sehirrehberi.model.UserProfile
 import com.google.firebase.firestore.DocumentSnapshot
 import java.util.UUID
 
-/*
- * Kotlin nesnelerimizi Firestore belgesine, Firestore belgelerini de tekrar nesneye çeviren fonksiyonlar.
- *
- * Firestore bir belgeyi "alan adı -> değer" şeklinde bir Map olarak saklıyor.
- * Kaydederken nesneyi Map'e çeviriyoruz (toMap), okurken de belgeden alanları tek tek alıp nesne oluşturuyoruz.
- * Bu fonksiyonları extension function olarak yazdık, bu sayede place.toMap() ya da document.toPlace()
- * diye sanki o sınıfın kendi fonksiyonuymuş gibi çağırabiliyoruz.
- */
+// Kotlin nesnelerimizi Firestore belgesine, Firestore belgelerini de tekrar nesneye çeviren fonksiyonlar.
+// Firestore bir belgeyi "alan adı -> değer" şeklinde bir Map olarak saklıyor.
+// Kaydederken nesneyi Map'e çeviriyoruz (toMap), okurken de belgeden alanları tek tek alıp nesne oluşturuyoruz.
+// Bu fonksiyonları extension function olarak yazdık, bu sayede place.toMap() ya da document.toPlace()
+// diye sanki o sınıfın kendi fonksiyonuymuş gibi çağırabiliyoruz.
 
 // Firestore'daki alan adları. Her yerde aynı ismi kullanmak ve yazım hatası yapmamak için sabit olarak tuttuk.
 object Fields {
@@ -44,9 +41,9 @@ object Fields {
     const val BIO = "bio"
 }
 
-// ---------------------------- PROFİL ----------------------------
+// Profil
 
-/** Profili Firestore'a yazılacak hale getiriyor. */
+// Profili Firestore'a yazılacak hale getiriyor.
 fun UserProfile.toMap(): Map<String, Any?> = mapOf(
     Fields.FIRST_NAME to firstName,
     Fields.LAST_NAME to lastName,
@@ -55,7 +52,7 @@ fun UserProfile.toMap(): Map<String, Any?> = mapOf(
     Fields.PHOTO to photo
 )
 
-/** users/{uid} belgesinden profili oluşturuyor. Kullanıcı profilini hiç düzenlemediyse alanlar boş geliyor. */
+// users/{uid} belgesinden profili oluşturuyor. Kullanıcı profilini hiç düzenlemediyse alanlar boş geliyor.
 fun DocumentSnapshot.toUserProfile(): UserProfile = UserProfile(
     firstName = getString(Fields.FIRST_NAME).orEmpty(),
     lastName = getString(Fields.LAST_NAME).orEmpty(),
@@ -64,9 +61,9 @@ fun DocumentSnapshot.toUserProfile(): UserProfile = UserProfile(
     photo = getString(Fields.PHOTO)
 )
 
-// ---------------------------- MEKAN ----------------------------
+// Mekan
 
-/** Mekanı Firestore'a yazılacak hale getiriyor. Id'yi buraya koymuyoruz çünkü belgenin adı zaten id. */
+// Mekanı Firestore'a yazılacak hale getiriyor. Id'yi buraya koymuyoruz çünkü belgenin adı zaten id.
 fun Place.toMap(): Map<String, Any?> = mapOf(
     Fields.NAME to name,
     Fields.CATEGORY to category.name,   // enum'u adıyla saklıyoruz: "KAFE", "KONSER" gibi
@@ -80,10 +77,8 @@ fun Place.toMap(): Map<String, Any?> = mapOf(
     Fields.OWNER_ID to ownerId
 )
 
-/**
- * Belgeden mekanı oluşturuyor. Belge bozuksa (ör. konsoldan elle yanlış bir şey girildiyse)
- * uygulama çökmesin diye null döndürüyoruz, o mekan listede görünmüyor.
- */
+// Belgeden mekanı oluşturuyor. Belge bozuksa (ör. konsoldan elle yanlış bir şey girildiyse)
+// uygulama çökmesin diye null döndürüyoruz, o mekan listede görünmüyor.
 fun DocumentSnapshot.toPlace(): Place? = try {
     Place(
         id = UUID.fromString(id),       // belgenin adı mekanın id'si
@@ -102,19 +97,17 @@ fun DocumentSnapshot.toPlace(): Place? = try {
     null
 }
 
-/**
- * Mekanın fotoğraflarını okuyor. Galeriyi eklemeden önce her mekanda tek fotoğraf vardı ve "photo" alanında
- * duruyordu. Hazır mekanlar hâlâ öyle kayıtlı. "photos" listesi yoksa o eski alanı okuyup
- * tek elemanlı bir liste yapıyoruz. Mekan bir kere düzenlenince yeni şekilde (liste olarak) kaydediliyor.
- */
+// Mekanın fotoğraflarını okuyor. Galeriyi eklemeden önce her mekanda tek fotoğraf vardı ve "photo" alanında
+// duruyordu. Hazır mekanlar hâlâ öyle kayıtlı. "photos" listesi yoksa o eski alanı okuyup
+// tek elemanlı bir liste yapıyoruz. Mekan bir kere düzenlenince yeni şekilde (liste olarak) kaydediliyor.
 private fun DocumentSnapshot.readPhotos(): List<String> {
     val list = get(Fields.PHOTOS) as? List<*>
     return list?.filterIsInstance<String>() ?: listOfNotNull(getString(Fields.PHOTO))
 }
 
-// ---------------------------- YORUM ----------------------------
+// Yorum
 
-/** Yorumu Firestore'a yazılacak hale getiriyor. */
+// Yorumu Firestore'a yazılacak hale getiriyor.
 fun Review.toMap(): Map<String, Any?> = mapOf(
     Fields.PLACE_ID to placeId.toString(),
     Fields.USER_ID to userId,
@@ -124,7 +117,7 @@ fun Review.toMap(): Map<String, Any?> = mapOf(
     Fields.DATE to date
 )
 
-/** Belgeden yorumu oluşturuyor. Belge bozuksa null döndürüyor, o yorum listede görünmüyor. */
+// Belgeden yorumu oluşturuyor. Belge bozuksa null döndürüyor, o yorum listede görünmüyor.
 fun DocumentSnapshot.toReview(): Review? = try {
     Review(
         id = UUID.fromString(id),

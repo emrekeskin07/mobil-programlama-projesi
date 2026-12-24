@@ -39,14 +39,11 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.UUID
 
-/**
- * Mekan detay ekranı. Burada mekanın fotoğrafları, ortalama puanı, adresi, çalışma saatleri,
- * açıklaması ve yorumları görünüyor. "Yol Tarifi Al", "Paylaş", "Yorum Yaz" ve favori butonları da burada.
- *
- * Üstteki fotoğraf galerisi CollapsingToolbarLayout'un içinde: sayfa aşağı kaydırılınca fotoğraflar küçülüp
- * normal bir üst çubuğa dönüşüyor. Galeriyi ViewPager2 ile yaptık, sağa sola kaydırınca fotoğraflar değişiyor.
- * ViewPager2 aslında yatay kayan bir RecyclerView olduğu için yorum listesi gibi Adapter ve ViewHolder ile çalışıyor.
- */
+// Mekan detay ekranı. Burada mekanın fotoğrafları, ortalama puanı, adresi, çalışma saatleri,
+// açıklaması ve yorumları görünüyor. "Yol Tarifi Al", "Paylaş", "Yorum Yaz" ve favori butonları da burada.
+// Üstteki fotoğraf galerisi CollapsingToolbarLayout'un içinde: sayfa aşağı kaydırılınca fotoğraflar küçülüp
+// normal bir üst çubuğa dönüşüyor. Galeriyi ViewPager2 ile yaptık, sağa sola kaydırınca fotoğraflar değişiyor.
+// ViewPager2 aslında yatay kayan bir RecyclerView olduğu için yorum listesi gibi Adapter ve ViewHolder ile çalışıyor.
 class PlaceDetailFragment : Fragment() {
 
     private lateinit var placeId: UUID
@@ -207,12 +204,10 @@ class PlaceDetailFragment : Fragment() {
         requireActivity().invalidateOptionsMenu()
     }
 
-    // ===================== FOTOĞRAF GALERİSİ =====================
+    // Fotoğraf galerisi
 
-    /**
-     * Galeriyi sadece fotoğraflar değiştiyse baştan kuruyoruz. updateUI her yeni yorumda da çağrılıyor,
-     * her seferinde kursaydık fotoğraflar tekrar çözülür ve kullanıcı hangi fotoğraftaysa galeri başa atlardı.
-     */
+    // Galeriyi sadece fotoğraflar değiştiyse baştan kuruyoruz. updateUI her yeni yorumda da çağrılıyor,
+    // her seferinde kursaydık fotoğraflar tekrar çözülür ve kullanıcı hangi fotoğraftaysa galeri başa atlardı.
     private fun updateGallery(place: Place) {
         if (place.photos == shownPhotos) return
         shownPhotos = place.photos
@@ -220,22 +215,20 @@ class PlaceDetailFragment : Fragment() {
         updatePhotoCounter()
     }
 
-    /** Köşedeki "2 / 3" yazısı. Tek fotoğraf varsa ya da hiç yoksa sayacı gizliyoruz. */
+    // Köşedeki "2 / 3" yazısı. Tek fotoğraf varsa ya da hiç yoksa sayacı gizliyoruz.
     private fun updatePhotoCounter() {
         val count = shownPhotos?.size ?: 0
         photoCounter.visibility = if (count > 1) View.VISIBLE else View.GONE
         photoCounter.text = getString(R.string.photo_counter_format, photoPager.currentItem + 1, count)
     }
 
-    /** Galerinin bir sayfası. İçinde sadece bir ImageView var. */
+    // Galerinin bir sayfası. İçinde sadece bir ImageView var.
     private class PhotoHolder(view: View) : RecyclerView.ViewHolder(view) {
         val imageView: ImageView = view.findViewById(R.id.gallery_photo)
     }
 
-    /**
-     * Galerinin Adapter'ı. Mekanın fotoğrafı yoksa yine de tek bir sayfa gösteriyoruz, o sayfada kategorinin ikonu var.
-     * Base64'ten çözdüğümüz resimleri bitmaps dizisinde saklıyoruz ki sayfalar arasında gidip gelirken tekrar çözülmesin.
-     */
+    // Galerinin Adapter'ı. Mekanın fotoğrafı yoksa yine de tek bir sayfa gösteriyoruz, o sayfada kategorinin ikonu var.
+    // Base64'ten çözdüğümüz resimleri bitmaps dizisinde saklıyoruz ki sayfalar arasında gidip gelirken tekrar çözülmesin.
     private class PhotoPagerAdapter(
         private val photos: List<String>,
         private val category: Category
@@ -261,9 +254,9 @@ class PlaceDetailFragment : Fragment() {
         override fun getItemCount(): Int = maxOf(1, photos.size)   // fotoğraf yoksa da 1 sayfa (ikon)
     }
 
-    // ===================== YORUM DİYALOĞU =====================
+    // Yorum yazma diyaloğu
 
-    /** "Yorum Yaz" butonu: yıldız ve yorum diyaloğunu açıyor. */
+    // "Yorum Yaz" butonu: yıldız ve yorum diyaloğunu açıyor.
     @Suppress("DEPRECATION")
     private fun showReviewDialog() {
         val dialog = ReviewDialogFragment()
@@ -273,11 +266,9 @@ class PlaceDetailFragment : Fragment() {
         dialog.show(parentFragmentManager, DIALOG_REVIEW)
     }
 
-    /**
-     * Yorum diyaloğunda "Gönder"e basılınca puan ve yorum buraya geliyor. Gelen bilgilerden bir Review
-     * oluşturup kaydediyoruz. Android Studio bu fonksiyonun üstünü çiziyor çünkü yeni sürümlerde yerine
-     * başka bir yöntem var, ama bu yöntem hâlâ sorunsuz çalışıyor.
-     */
+    // Yorum diyaloğunda "Gönder"e basılınca puan ve yorum buraya geliyor. Gelen bilgilerden bir Review
+    // oluşturup kaydediyoruz. Android Studio bu fonksiyonun üstünü çiziyor çünkü yeni sürümlerde yerine
+    // başka bir yöntem var, ama bu yöntem hâlâ sorunsuz çalışıyor.
     @Deprecated("Diyaloğun hedef fragment'a gönderdiği sonucu alıyor")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -298,9 +289,9 @@ class PlaceDetailFragment : Fragment() {
         }
     }
 
-    // ===================== ÜST MENÜ: favori ve düzenle =====================
+    // Üst menü, favori ve düzenle butonları
 
-    /** Üst çubuğa favori kalbini ve düzenle kalemini ekliyor. invalidateOptionsMenu() çağrılınca tekrar çalışıyor. */
+    // Üst çubuğa favori kalbini ve düzenle kalemini ekliyor. invalidateOptionsMenu() çağrılınca tekrar çalışıyor.
     @Deprecated("Fragment'ın üst menüsünü oluşturuyor")
     @Suppress("DEPRECATION")
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
@@ -319,7 +310,7 @@ class PlaceDetailFragment : Fragment() {
         menu.findItem(R.id.menu_edit).isVisible = place?.ownerId == user.id
     }
 
-    /** Menüdeki bir şeye basılınca çağrılıyor. Hangisine basıldığını itemId'den anlıyoruz. */
+    // Menüdeki bir şeye basılınca çağrılıyor. Hangisine basıldığını itemId'den anlıyoruz.
     @Deprecated("Üst menüdeki tıklamaları alıyor")
     @Suppress("DEPRECATION")
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
@@ -334,7 +325,7 @@ class PlaceDetailFragment : Fragment() {
         else -> super.onOptionsItemSelected(item)
     }
 
-    /** Mekan favorideyse çıkarıyor, değilse ekliyor. */
+    // Mekan favorideyse çıkarıyor, değilse ekliyor.
     private fun toggleFavorite() {
         val user = Session.currentUser ?: return
         val placeLab = PlaceLab.get(requireContext())
@@ -343,9 +334,9 @@ class PlaceDetailFragment : Fragment() {
         toast(if (makeFavorite) R.string.added_to_favorites else R.string.removed_from_favorites)
     }
 
-    // ===================== YORUM LİSTESİ =====================
+    // Yorumların listesi
 
-    /** Tek bir yorum satırı: kullanıcının baş harfi, adı, yıldızları, tarihi ve yorumu. */
+    // Tek bir yorum satırı: kullanıcının baş harfi, adı, yıldızları, tarihi ve yorumu.
     private inner class ReviewHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val avatarText: TextView = itemView.findViewById(R.id.review_avatar)
         private val usernameText: TextView = itemView.findViewById(R.id.review_username)
@@ -375,7 +366,7 @@ class PlaceDetailFragment : Fragment() {
         }
     }
 
-    /** Yorumu silmeden önce onay soruyoruz. */
+    // Yorumu silmeden önce onay soruyoruz.
     private fun confirmDeleteReview(review: Review) {
         MaterialAlertDialogBuilder(requireContext())
             .setTitle(R.string.delete_review_title)
@@ -389,7 +380,7 @@ class PlaceDetailFragment : Fragment() {
             .show()
     }
 
-    /** Yorum listesinin Adapter'ı. Ekranda görünen kadar satır oluşturup kaydırdıkça onları tekrar dolduruyor. */
+    // Yorum listesinin Adapter'ı. Ekranda görünen kadar satır oluşturup kaydırdıkça onları tekrar dolduruyor.
     private inner class ReviewAdapter(var reviews: List<Review>) : RecyclerView.Adapter<ReviewHolder>() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ReviewHolder {
@@ -409,10 +400,8 @@ class PlaceDetailFragment : Fragment() {
         private const val DIALOG_REVIEW = "DialogReview"
         private const val REQUEST_REVIEW = 0
 
-        /**
-         * Detay fragment'ını oluşturup mekan id'sini argüman olarak ekliyor.
-         * Argümanlar ekran döndürülünce de kaybolmuyor. Fragment'ı oluşturan yer de anahtarı bilmek zorunda kalmıyor.
-         */
+        // Detay fragment'ını oluşturup mekan id'sini argüman olarak ekliyor.
+        // Argümanlar ekran döndürülünce de kaybolmuyor. Fragment'ı oluşturan yer de anahtarı bilmek zorunda kalmıyor.
         fun newInstance(placeId: UUID): PlaceDetailFragment {
             val args = Bundle().apply { putString(ARG_PLACE_ID, placeId.toString()) }
             return PlaceDetailFragment().apply { arguments = args }

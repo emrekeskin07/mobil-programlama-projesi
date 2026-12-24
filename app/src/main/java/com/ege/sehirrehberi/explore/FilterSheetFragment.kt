@@ -14,19 +14,15 @@ import com.google.android.material.chip.ChipGroup
 import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.android.material.slider.Slider
 
-/**
- * Keşfet ekranındaki filtre ikonuna basınca alttan açılan panel.
- * BottomSheetDialogFragment, DialogFragment'ın ekranın altından kayarak açılan hali.
- *
- * İçinde üç ayar var:
- *  - Slider: en fazla kaç km uzaktaki mekanlar gösterilsin
- *  - ChipGroup: en az kaç puanlı mekanlar gösterilsin (hepsi / 3+ / 4+)
- *  - MaterialSwitch: sadece şu an açık olanlar
- *
- * "Uygula"ya basınca seçilen filtreyi, yorum ve tarih diyaloglarındaki gibi hedef fragment'ın
- * (harita ekranı) onActivityResult fonksiyonuna gönderiyoruz.
- * Ekran döndürülünce Slider, Chip ve Switch'in id'leri olduğu için seçimleri kendileri saklıyor.
- */
+// Keşfet ekranındaki filtre ikonuna basınca alttan açılan panel.
+// BottomSheetDialogFragment, DialogFragment'ın ekranın altından kayarak açılan hali.
+// İçinde üç ayar var:
+//  - Slider: en fazla kaç km uzaktaki mekanlar gösterilsin
+//  - ChipGroup: en az kaç puanlı mekanlar gösterilsin (hepsi / 3+ / 4+)
+//  - MaterialSwitch: sadece şu an açık olanlar
+// "Uygula"ya basınca seçilen filtreyi, yorum ve tarih diyaloglarındaki gibi hedef fragment'ın
+// (harita ekranı) onActivityResult fonksiyonuna gönderiyoruz.
+// Ekran döndürülünce Slider, Chip ve Switch'in id'leri olduğu için seçimleri kendileri saklıyor.
 class FilterSheetFragment : BottomSheetDialogFragment() {
 
     private lateinit var distanceLabel: TextView
@@ -65,7 +61,7 @@ class FilterSheetFragment : BottomSheetDialogFragment() {
         return view
     }
 
-    /** Verilen filtreyi panelin view'larına yansıtıyor. */
+    // Verilen filtreyi panelin view'larına yansıtıyor.
     private fun showFilter(filter: PlaceFilter) {
         distanceSlider.value = (filter.maxDistanceKm ?: MAX_DISTANCE).toFloat()
         ratingGroup.check(
@@ -79,7 +75,7 @@ class FilterSheetFragment : BottomSheetDialogFragment() {
         updateDistanceLabel()
     }
 
-    /** Paneldeki seçimlerden bir PlaceFilter nesnesi oluşturuyor. */
+    // Paneldeki seçimlerden bir PlaceFilter nesnesi oluşturuyor.
     private fun readFilter(): PlaceFilter {
         val distance = distanceSlider.value.toInt()
         return PlaceFilter(
@@ -103,7 +99,7 @@ class FilterSheetFragment : BottomSheetDialogFragment() {
         }
     }
 
-    /** Seçilen filtreyi bir Intent'e koyup harita ekranına (hedef fragment) gönderiyor. */
+    // Seçilen filtreyi bir Intent'e koyup harita ekranına (hedef fragment) gönderiyor.
     @Suppress("DEPRECATION")
     private fun sendResult(filter: PlaceFilter) {
         val target = targetFragment ?: return
@@ -117,14 +113,12 @@ class FilterSheetFragment : BottomSheetDialogFragment() {
         private const val KEY_MIN_RATING = "min_rating"
         private const val KEY_ONLY_OPEN = "only_open"
 
-        /** Paneli oluştururken şu anki filtreyi argüman olarak veriyoruz. */
+        // Paneli oluştururken şu anki filtreyi argüman olarak veriyoruz.
         fun newInstance(current: PlaceFilter): FilterSheetFragment =
             FilterSheetFragment().apply { arguments = filterToBundle(current) }
 
-        /**
-         * Filtreyi Bundle'a çeviriyor. Bunu üç yerde kullanıyoruz: panelin argümanında, panelin sonucunda
-         * ve harita ekranının onSaveInstanceState'inde.
-         */
+        // Filtreyi Bundle'a çeviriyor. Bunu üç yerde kullanıyoruz: panelin argümanında, panelin sonucunda
+        // ve harita ekranının onSaveInstanceState'inde.
         fun filterToBundle(filter: PlaceFilter): Bundle = Bundle().apply {
             // Bundle'a null bir Int koyamıyoruz, o yüzden "sınırsız"ı -1 olarak saklıyoruz
             putInt(KEY_MAX_DISTANCE, filter.maxDistanceKm ?: -1)
@@ -132,7 +126,7 @@ class FilterSheetFragment : BottomSheetDialogFragment() {
             putBoolean(KEY_ONLY_OPEN, filter.onlyOpen)
         }
 
-        /** Bundle'dan filtreyi geri oluşturuyor. -1 gelirse tekrar null'a (sınırsız) çeviriyoruz. */
+        // Bundle'dan filtreyi geri oluşturuyor. -1 gelirse tekrar null'a (sınırsız) çeviriyoruz.
         fun filterFromBundle(bundle: Bundle): PlaceFilter = PlaceFilter(
             maxDistanceKm = bundle.getInt(KEY_MAX_DISTANCE, -1).takeIf { it > 0 },
             minRating = bundle.getFloat(KEY_MIN_RATING, 0f),

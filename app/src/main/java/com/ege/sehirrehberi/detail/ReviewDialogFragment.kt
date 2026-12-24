@@ -12,14 +12,11 @@ import com.ege.sehirrehberi.R
 import com.ege.sehirrehberi.util.toast
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
-/**
- * Yorum yazma ve 1-5 arası yıldız verme diyaloğu. Detay ekranındaki "Yorum Yaz" butonuyla açılıyor.
- *
- * Diyaloğu DialogFragment içinde gösteriyoruz. Düz bir AlertDialog kullansaydık ekran döndürülünce
- * diyalog kaybolurdu. DialogFragment'ı ise FragmentManager döndürmeden sonra geri getiriyor,
- * yazılan yorum ve verilen yıldızlar da kaybolmuyor.
- * MaterialAlertDialogBuilder, AlertDialog.Builder'ın Material tasarımlı hali, kullanımı aynı.
- */
+// Yorum yazma ve 1-5 arası yıldız verme diyaloğu. Detay ekranındaki "Yorum Yaz" butonuyla açılıyor.
+// Diyaloğu DialogFragment içinde gösteriyoruz. Düz bir AlertDialog kullansaydık ekran döndürülünce
+// diyalog kaybolurdu. DialogFragment'ı ise FragmentManager döndürmeden sonra geri getiriyor,
+// yazılan yorum ve verilen yıldızlar da kaybolmuyor.
+// MaterialAlertDialogBuilder, AlertDialog.Builder'ın Material tasarımlı hali, kullanımı aynı.
 class ReviewDialogFragment : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -43,11 +40,9 @@ class ReviewDialogFragment : DialogFragment() {
             .create()
     }
 
-    /**
-     * Verilen puanı ve yazılan yorumu detay ekranına geri gönderiyor.
-     * Detay ekranı bu diyaloğu açarken kendini "hedef fragment" olarak ayarlamıştı.
-     * Sonucu bir Intent'e koyup o fragment'ın onActivityResult fonksiyonunu çağırıyoruz.
-     */
+    // Verilen puanı ve yazılan yorumu detay ekranına geri gönderiyor.
+    // Detay ekranı bu diyaloğu açarken kendini "hedef fragment" olarak ayarlamıştı.
+    // Sonucu bir Intent'e koyup o fragment'ın onActivityResult fonksiyonunu çağırıyoruz.
     @Suppress("DEPRECATION")
     private fun sendResult(rating: Float, text: String) {
         val target = targetFragment ?: return

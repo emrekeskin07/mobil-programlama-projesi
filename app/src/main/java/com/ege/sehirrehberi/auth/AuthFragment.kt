@@ -19,15 +19,11 @@ import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.tabs.TabLayout
 import com.google.android.material.textfield.TextInputLayout
 
-/**
- * Giriş ve kayıt ekranı. Kullanıcıları Firebase Authentication'da tutuyoruz.
- *
- * Üstteki sekmelerle (TabLayout) "Giriş Yap" ile "Kayıt Ol" arasında geçiliyor. İkisi de aynı formu kullanıyor,
- * kayıt sekmesinde sadece "Şifre (tekrar)" alanı çıkıyor ve butonun yazısı değişiyor.
- *
- * Ekran döndürülünce yazılan kullanıcı adı silinmiyor: EditText'lerin id'si olduğu için Android
- * içlerindeki yazıyı kendisi saklayıp geri koyuyor. Hangi sekmede olduğumuzu ise onSaveInstanceState ile biz saklıyoruz.
- */
+// Giriş ve kayıt ekranı. Kullanıcıları Firebase Authentication'da tutuyoruz.
+// Üstteki sekmelerle (TabLayout) "Giriş Yap" ile "Kayıt Ol" arasında geçiliyor. İkisi de aynı formu kullanıyor,
+// kayıt sekmesinde sadece "Şifre (tekrar)" alanı çıkıyor ve butonun yazısı değişiyor.
+// Ekran döndürülünce yazılan kullanıcı adı silinmiyor: EditText'lerin id'si olduğu için Android
+// içlerindeki yazıyı kendisi saklayıp geri koyuyor. Hangi sekmede olduğumuzu ise onSaveInstanceState ile biz saklıyoruz.
 class AuthFragment : Fragment() {
 
     // View'ları onCreateView'da bulacağız, o zamana kadar değerleri yok. lateinit ile "sonra dolduracağım" diyoruz.
@@ -42,7 +38,7 @@ class AuthFragment : Fragment() {
     private lateinit var progress: LinearProgressIndicator
     private lateinit var statusText: TextView
 
-    /** false: Giriş Yap sekmesindeyiz, true: Kayıt Ol sekmesindeyiz */
+    // false: Giriş Yap sekmesindeyiz, true: Kayıt Ol sekmesindeyiz
     private var isRegisterMode = false
 
     override fun onCreateView(
@@ -97,14 +93,14 @@ class AuthFragment : Fragment() {
         return view
     }
 
-    /** Kayıt sekmesinde "Şifre (tekrar)" alanını gösteriyor ve butonun yazısını değiştiriyor. */
+    // Kayıt sekmesinde "Şifre (tekrar)" alanını gösteriyor ve butonun yazısını değiştiriyor.
     private fun updateMode() {
         passwordConfirmLayout.visibility = if (isRegisterMode) View.VISIBLE else View.GONE
         submitButton.setText(if (isRegisterMode) R.string.register_button else R.string.login_button)
         clearErrors()
     }
 
-    /** Alanların altındaki kırmızı hata yazılarını temizliyor. */
+    // Alanların altındaki kırmızı hata yazılarını temizliyor.
     private fun clearErrors() {
         usernameLayout.error = null
         passwordLayout.error = null
@@ -171,21 +167,21 @@ class AuthFragment : Fragment() {
         }
     }
 
-    /** Yükleniyor çubuğunu gösterip gizliyor. Yükleme sürerken butona basılamıyor. */
+    // Yükleniyor çubuğunu gösterip gizliyor. Yükleme sürerken butona basılamıyor.
     private fun setLoading(loading: Boolean, statusRes: Int = R.string.demo_account_hint) {
         submitButton.isEnabled = !loading
         progress.visibility = if (loading) View.VISIBLE else View.INVISIBLE
         statusText.setText(if (loading) statusRes else R.string.demo_account_hint)
     }
 
-    /** Ana ekrana (harita) geçiyor. */
+    // Ana ekrana (harita) geçiyor.
     private fun openMain() {
         startActivity(MainActivity.newIntent(requireContext()))
         // Giriş ekranını kapatıyoruz ki haritadayken geri tuşuna basınca tekrar buraya dönülmesin
         requireActivity().finish()
     }
 
-    /** Ekran döndürülmeden önce hangi sekmede olduğumuzu kaydediyoruz. */
+    // Ekran döndürülmeden önce hangi sekmede olduğumuzu kaydediyoruz.
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_REGISTER_MODE, isRegisterMode)

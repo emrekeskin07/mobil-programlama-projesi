@@ -15,12 +15,9 @@ import com.ege.sehirrehberi.detail.PlaceDetailActivity
 import com.ege.sehirrehberi.model.Place
 import com.ege.sehirrehberi.util.toast
 
-/**
- * Kaydedilenler ekranı (alt menüdeki ikinci sekme): kullanıcının favoriye aldığı mekanların listesi.
- *
- * Veriler Firestore'dan geliyor. Firestore okuduğu verilerin bir kopyasını telefonda sakladığı için
- * bu ekran internet yokken de çalışıyor, yani favoriler çevrimdışı da görünüyor.
- */
+// Kaydedilenler ekranı (alt menüdeki ikinci sekme): kullanıcının favoriye aldığı mekanların listesi.
+// Veriler Firestore'dan geliyor. Firestore okuduğu verilerin bir kopyasını telefonda sakladığı için
+// bu ekran internet yokken de çalışıyor, yani favoriler çevrimdışı da görünüyor.
 class SavedPlacesFragment : Fragment(), PlaceAdapter.Listener {
 
     private lateinit var emptyText: TextView
@@ -46,10 +43,8 @@ class SavedPlacesFragment : Fragment(), PlaceAdapter.Listener {
         updateUI()
     }
 
-    /**
-     * Ana ekranda sekmeleri gizleyip gösteriyoruz (bkz. MainActivity). Bu sekmeye geçilince
-     * fragment yeniden oluşmuyor, sadece görünür oluyor. O an listeyi yeniliyoruz.
-     */
+    // Ana ekranda sekmeleri gizleyip gösteriyoruz (bkz. MainActivity). Bu sekmeye geçilince
+    // fragment yeniden oluşmuyor, sadece görünür oluyor. O an listeyi yeniliyoruz.
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden) updateUI()
@@ -69,7 +64,7 @@ class SavedPlacesFragment : Fragment(), PlaceAdapter.Listener {
         PlaceLab.get(requireContext()).removeListener(dataListener)
     }
 
-    /** Favori listesini PlaceLab'dan alıp RecyclerView'a veriyor. */
+    // Favori listesini PlaceLab'dan alıp RecyclerView'a veriyor.
     private fun updateUI() {
         if (view == null) return
         val places = PlaceLab.get(requireContext()).getFavoritePlaces()
@@ -89,14 +84,14 @@ class SavedPlacesFragment : Fragment(), PlaceAdapter.Listener {
         emptyText.visibility = if (places.isEmpty()) View.VISIBLE else View.GONE
     }
 
-    // ===================== Listedeki tıklamalar (PlaceAdapter.Listener) =====================
+    // Listedeki tıklamalar (PlaceAdapter.Listener)
 
-    /** Satıra basınca o mekanın detay ekranını açıyoruz. */
+    // Satıra basınca o mekanın detay ekranını açıyoruz.
     override fun onPlaceClicked(place: Place) {
         startActivity(PlaceDetailActivity.newIntent(requireContext(), place.id))
     }
 
-    /** Kalbe basınca mekanı favorilerden çıkarıyoruz. Firestore değişikliği haber verince liste kendisi yenileniyor. */
+    // Kalbe basınca mekanı favorilerden çıkarıyoruz. Firestore değişikliği haber verince liste kendisi yenileniyor.
     override fun onFavoriteClicked(place: Place) {
         val user = Session.currentUser ?: return
         PlaceLab.get(requireContext()).setFavorite(user.id, place.id, false)

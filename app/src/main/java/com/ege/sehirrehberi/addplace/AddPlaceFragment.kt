@@ -43,19 +43,15 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.UUID
 
-/**
- * Yeni mekan ekleme ve düzenleme ekranı.
- *
- * Konum iki yoldan seçilir: haritaya dokunmak ya da "Mevcut Konumumu Kullan".
- * Kategori, açılır menüden (exposed dropdown: TextInputLayout + AutoCompleteTextView) seçilir.
- * Fotoğrafları galeriden seçiyoruz. Bunun için implicit intent ile "bana resim ver" diyip
- * startActivityForResult ile sonucu bekliyoruz. En fazla MAX_PLACE_PHOTOS tane fotoğraf eklenebiliyor,
- * seçilenler ekranda yatay kayan bir RecyclerView'da küçük resim olarak görünüyor.
- *
- * Fotoğraflar kaydedilene kadar uygulamanın geçici klasöründe dosya olarak duruyor. Düzenleme modunda
- * mekanın kayıtlı fotoğrafları da açılışta dosyaya yazılıyor; böylece hepsi aynı şekilde işleniyor
- * ve ekran dönünce Bundle'a sadece dosya yollarını koymak yetiyor (fotoğrafın kendisi Bundle'a sığmaz).
- */
+// Yeni mekan ekleme ve düzenleme ekranı.
+// Konum iki yoldan seçilir: haritaya dokunmak ya da "Mevcut Konumumu Kullan".
+// Kategori, açılır menüden (exposed dropdown: TextInputLayout + AutoCompleteTextView) seçilir.
+// Fotoğrafları galeriden seçiyoruz. Bunun için implicit intent ile "bana resim ver" diyip
+// startActivityForResult ile sonucu bekliyoruz. En fazla MAX_PLACE_PHOTOS tane fotoğraf eklenebiliyor,
+// seçilenler ekranda yatay kayan bir RecyclerView'da küçük resim olarak görünüyor.
+// Fotoğraflar kaydedilene kadar uygulamanın geçici klasöründe dosya olarak duruyor. Düzenleme modunda
+// mekanın kayıtlı fotoğrafları da açılışta dosyaya yazılıyor; böylece hepsi aynı şekilde işleniyor
+// ve ekran dönünce Bundle'a sadece dosya yollarını koymak yetiyor (fotoğrafın kendisi Bundle'a sığmaz).
 class AddPlaceFragment : Fragment(), OnMapReadyCallback {
 
     private lateinit var placeId: UUID
@@ -195,10 +191,8 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         return view
     }
 
-    /**
-     * AutoCompleteTextView, ekran döndürülünce yazısını geri yüklerken listeyi o yazıya göre süzüyor
-     * ve diğer kategoriler kayboluyor. Bu yüzden yazıyı kendimiz, süzme yapmadan (false) koyuyoruz.
-     */
+    // AutoCompleteTextView, ekran döndürülünce yazısını geri yüklerken listeyi o yazıya göre süzüyor
+    // ve diğer kategoriler kayboluyor. Bu yüzden yazıyı kendimiz, süzme yapmadan (false) koyuyoruz.
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
         super.onViewStateRestored(savedInstanceState)
         categoryDropdown.setText(selectedCategory.label, false)
@@ -250,7 +244,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    /** Tarih butonu sadece konser ve sergide görünür, seçilmiş tarih varsa butonun üstünde yazar. */
+    // Tarih butonu sadece konser ve sergide görünür, seçilmiş tarih varsa butonun üstünde yazar.
     private fun updateEventDateButton() {
         eventDateButton.visibility = if (selectedCategory.isEvent) View.VISIBLE else View.GONE
         val date = eventDate
@@ -261,7 +255,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    // ===================== TARİH (DialogFragment ile tarih seçme) =====================
+    // Tarih seçme kısmı, DialogFragment ile açılıyor
 
     @Suppress("DEPRECATION")
     private fun showDatePicker() {
@@ -270,9 +264,9 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         dialog.show(parentFragmentManager, DIALOG_DATE)
     }
 
-    // ===================== FOTOĞRAF (galeriden resim seçme) =====================
+    // Galeriden fotoğraf seçme
 
-    /** Geçici klasörde yeni, benzersiz adlı bir fotoğraf dosyası. */
+    // Geçici klasörde yeni, benzersiz adlı bir fotoğraf dosyası.
     private fun newPhotoFile(): File {
         val folder = File(requireContext().cacheDir, PHOTO_FOLDER).apply { mkdirs() }
         return File(folder, "IMG_${UUID.randomUUID()}.jpg")
@@ -297,11 +291,9 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    /**
-     * Diyalogdan (tarih) ve galeriden (fotoğraf) gelen sonuçlar buraya düşer.
-     * Hangi istekten geldiğini requestCode'a bakarak anlıyoruz.
-     * Android Studio bu fonksiyonun üstünü çiziyor (deprecated), ama hâlâ çalışıyor.
-     */
+    // Diyalogdan (tarih) ve galeriden (fotoğraf) gelen sonuçlar buraya düşer.
+    // Hangi istekten geldiğini requestCode'a bakarak anlıyoruz.
+    // Android Studio bu fonksiyonun üstünü çiziyor (deprecated), ama hâlâ çalışıyor.
     @Deprecated("Tarih diyaloğundan ve galeriden dönen sonuçları alıyor")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -316,10 +308,8 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    /**
-     * Galeriden dönen fotoğrafları şeride ekler. Tek fotoğraf seçildiyse adresi data.data'da,
-     * birden fazla seçildiyse data.clipData'da geliyor.
-     */
+    // Galeriden dönen fotoğrafları şeride ekler. Tek fotoğraf seçildiyse adresi data.data'da,
+    // birden fazla seçildiyse data.clipData'da geliyor.
     private fun addPickedPhotos(data: Intent) {
         val uris = mutableListOf<Uri>()
         val clipData = data.clipData
@@ -350,7 +340,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         photoAdapter.notifyDataSetChanged()
     }
 
-    /** Uzun basılan fotoğrafı başa alır: kapak fotoğrafı olur. */
+    // Uzun basılan fotoğrafı başa alır: kapak fotoğrafı olur.
     private fun makeCover(position: Int) {
         if (position == 0) return
         photoPaths.add(0, photoPaths.removeAt(position))
@@ -358,9 +348,9 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         photoRecyclerView.scrollToPosition(0)
     }
 
-    // ===================== FOTOĞRAF ŞERİDİ (RecyclerView, Adapter, ViewHolder) =====================
+    // Seçilen fotoğrafların yatay şeridi (RecyclerView + Adapter + ViewHolder)
 
-    /** Şeritteki bir fotoğraf: küçük resim, kaldır butonu ve ilk fotoğrafta "Kapak" etiketi. */
+    // Şeritteki bir fotoğraf: küçük resim, kaldır butonu ve ilk fotoğrafta "Kapak" etiketi.
     private inner class PhotoHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val imageView: ImageView = view.findViewById(R.id.thumb_photo)
         private val coverLabel: View = view.findViewById(R.id.thumb_cover_label)
@@ -382,10 +372,8 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    /**
-     * Şeridin Adapter'ı. İki çeşit satır var (view type): fotoğraflar ve en sondaki "Fotoğraf Ekle" kutusu.
-     * Sınıra ulaşılınca ekleme kutusu gösterilmiyor.
-     */
+    // Şeridin Adapter'ı. İki çeşit satır var (view type): fotoğraflar ve en sondaki "Fotoğraf Ekle" kutusu.
+    // Sınıra ulaşılınca ekleme kutusu gösterilmiyor.
     private inner class PhotoStripAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
         // Küçük resimleri her kaydırmada dosyadan tekrar açmamak için: dosya yolu -> küçük resim
@@ -418,7 +406,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         }
     }
 
-    // ===================== KAYDET =====================
+    // Kaydetme işlemi
 
     private fun savePlace() {
         val name = nameField.text.toString().trim()
@@ -473,7 +461,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         requireActivity().finish()
     }
 
-    // ===================== DÖNDÜRME =====================
+    // Ekran döndüğünde verileri korumak için
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -487,10 +475,8 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         outState.putStringArrayList(KEY_PHOTO_PATHS, photoPaths)
     }
 
-    /**
-     * Ekran kapanıyorsa (geri tuşu ya da kaydet) geçici fotoğraf dosyalarını sil.
-     * Ekran sadece döndürülüyorsa silmiyoruz, çünkü yeni fragment aynı dosyaları kullanacak.
-     */
+    // Ekran kapanıyorsa (geri tuşu ya da kaydet) geçici fotoğraf dosyalarını sil.
+    // Ekran sadece döndürülüyorsa silmiyoruz, çünkü yeni fragment aynı dosyaları kullanacak.
     override fun onDestroy() {
         super.onDestroy()
         if (requireActivity().isFinishing) deletePhotoFiles()
@@ -518,7 +504,7 @@ class AddPlaceFragment : Fragment(), OnMapReadyCallback {
         private const val TYPE_PHOTO = 0
         private const val TYPE_ADD = 1
 
-        /** placeId null ise yeni mekan, değilse düzenleme. */
+        // placeId null ise yeni mekan, değilse düzenleme.
         fun newInstance(placeId: UUID?): AddPlaceFragment {
             val args = Bundle().apply {
                 if (placeId != null) putString(ARG_PLACE_ID, placeId.toString())

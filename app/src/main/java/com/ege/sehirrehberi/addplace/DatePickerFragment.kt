@@ -12,10 +12,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import java.util.Calendar
 import java.util.GregorianCalendar
 
-/**
- * Konser ve sergiler için tarih seçme diyaloğu. Mekan ekleme ekranındaki "Etkinlik Tarihi Seç" butonuyla açılıyor.
- * Tarihi her iki yönde de Long (milisaniye) olarak gönderiyoruz, Bundle'a ve Intent'e koyması kolay.
- */
+// Konser ve sergiler için tarih seçme diyaloğu. Mekan ekleme ekranındaki "Etkinlik Tarihi Seç" butonuyla açılıyor.
+// Tarihi her iki yönde de Long (milisaniye) olarak gönderiyoruz, Bundle'a ve Intent'e koyması kolay.
 class DatePickerFragment : DialogFragment() {
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
@@ -46,7 +44,7 @@ class DatePickerFragment : DialogFragment() {
             .create()
     }
 
-    /** Seçilen tarihi, bu diyaloğu açan mekan ekleme ekranına (hedef fragment) geri gönderiyor. */
+    // Seçilen tarihi, bu diyaloğu açan mekan ekleme ekranına (hedef fragment) geri gönderiyor.
     @Suppress("DEPRECATION")
     private fun sendResult(date: Long) {
         val target = targetFragment ?: return
@@ -58,10 +56,8 @@ class DatePickerFragment : DialogFragment() {
         const val EXTRA_DATE = "com.ege.sehirrehberi.date"
         private const val ARG_DATE = "date"
 
-        /**
-         * Diyaloğu oluştururken başlangıç tarihini argüman olarak ekliyoruz.
-         * Argümanlar ekran döndürülünce de kaybolmuyor, o yüzden değişkene değil Bundle'a koyduk.
-         */
+        // Diyaloğu oluştururken başlangıç tarihini argüman olarak ekliyoruz.
+        // Argümanlar ekran döndürülünce de kaybolmuyor, o yüzden değişkene değil Bundle'a koyduk.
         fun newInstance(date: Long): DatePickerFragment {
             val args = Bundle().apply { putLong(ARG_DATE, date) }
             return DatePickerFragment().apply { arguments = args }

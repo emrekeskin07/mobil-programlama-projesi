@@ -15,20 +15,15 @@ import com.ege.sehirrehberi.util.LocationHelper
 import com.ege.sehirrehberi.util.PhotoUtils
 import com.google.android.material.button.MaterialButton
 
-/**
- * Mekan listeleri için RecyclerView Adapter'ı.
- *
- * Keşfet'in liste görünümü, Kaydedilenler ve Profil ekranları aynı satır tasarımını kullanıyor.
- * Her ekranda ayrı adapter yazmak yerine tek bir sınıf yaptık. Satırda hangi butonların
- * görüneceğine mode karar veriyor:
- *
- * Mode.SAVED  -> Kaydedilenler: sağda kalp var, basınca mekan favorilerden çıkıyor
- * Mode.OWNER  -> Profil: altta Düzenle ve Sil butonları var, kalp gizli
- * Mode.BROWSE -> Keşfet listesi: buton yok, satıra basınca detay açılıyor
- *
- * Bir satıra basılınca ne olacağına adapter karar vermiyor, listeyi gösteren ekrana Listener arayüzüyle
- * haber veriyor. Böylece aynı adapter farklı ekranlarda farklı işler yapabiliyor.
- */
+// Mekan listeleri için RecyclerView Adapter'ı.
+// Keşfet'in liste görünümü, Kaydedilenler ve Profil ekranları aynı satır tasarımını kullanıyor.
+// Her ekranda ayrı adapter yazmak yerine tek bir sınıf yaptık. Satırda hangi butonların
+// görüneceğine mode karar veriyor:
+// Mode.SAVED  -> Kaydedilenler: sağda kalp var, basınca mekan favorilerden çıkıyor
+// Mode.OWNER  -> Profil: altta Düzenle ve Sil butonları var, kalp gizli
+// Mode.BROWSE -> Keşfet listesi: buton yok, satıra basınca detay açılıyor
+// Bir satıra basılınca ne olacağına adapter karar vermiyor, listeyi gösteren ekrana Listener arayüzüyle
+// haber veriyor. Böylece aynı adapter farklı ekranlarda farklı işler yapabiliyor.
 class PlaceAdapter(
     var places: List<Place>,
     private val mode: Mode,
@@ -37,10 +32,8 @@ class PlaceAdapter(
 
     enum class Mode { SAVED, OWNER, BROWSE }
 
-    /**
-     * Listeyi kullanan ekranın uygulaması gereken arayüz. Sadece onPlaceClicked zorunlu,
-     * diğerlerinin boş varsayılan hali var, ekran hangisini kullanıyorsa onu yazıyor.
-     */
+    // Listeyi kullanan ekranın uygulaması gereken arayüz. Sadece onPlaceClicked zorunlu,
+    // diğerlerinin boş varsayılan hali var, ekran hangisini kullanıyorsa onu yazıyor.
     interface Listener {
         fun onPlaceClicked(place: Place)
         fun onFavoriteClicked(place: Place) {}
@@ -48,7 +41,7 @@ class PlaceAdapter(
         fun onDeleteClicked(place: Place) {}
     }
 
-    /** Tek bir satırın view'larını tutan ViewHolder. findViewById'ı her satır için sadece bir kere yapıyoruz. */
+    // Tek bir satırın view'larını tutan ViewHolder. findViewById'ı her satır için sadece bir kere yapıyoruz.
     inner class PlaceHolder(view: View) : RecyclerView.ViewHolder(view) {
         private val photoView: ImageView = itemView.findViewById(R.id.item_place_photo)
         private val nameText: TextView = itemView.findViewById(R.id.item_place_name)
@@ -71,7 +64,7 @@ class PlaceAdapter(
             deleteButton.setOnClickListener { listener.onDeleteClicked(place) }
         }
 
-        /** Satırı verilen mekanın bilgileriyle dolduruyor. */
+        // Satırı verilen mekanın bilgileriyle dolduruyor.
         fun bind(place: Place) {
             this.place = place
             val context = itemView.context
@@ -101,13 +94,13 @@ class PlaceAdapter(
         }
     }
 
-    /** Yeni bir satır görünümü lazım olunca çağrılıyor. Ekranda görünen satır sayısı kadar oluşturuluyor. */
+    // Yeni bir satır görünümü lazım olunca çağrılıyor. Ekranda görünen satır sayısı kadar oluşturuluyor.
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): PlaceHolder {
         val view = LayoutInflater.from(parent.context).inflate(R.layout.list_item_place, parent, false)
         return PlaceHolder(view)
     }
 
-    /** Var olan bir satırı listedeki başka bir mekanla doldurmak için çağrılıyor (kaydırırken satırlar tekrar kullanılıyor). */
+    // Var olan bir satırı listedeki başka bir mekanla doldurmak için çağrılıyor (kaydırırken satırlar tekrar kullanılıyor).
     override fun onBindViewHolder(holder: PlaceHolder, position: Int) {
         holder.bind(places[position])
     }
