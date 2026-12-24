@@ -20,6 +20,7 @@ import com.ege.sehirrehberi.model.Place
 import com.ege.sehirrehberi.model.Review
 import com.ege.sehirrehberi.saved.PlaceAdapter
 import com.ege.sehirrehberi.util.PhotoUtils
+import com.ege.sehirrehberi.util.ThemeSettings
 import com.ege.sehirrehberi.util.toast
 import com.google.android.material.appbar.MaterialToolbar
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -83,11 +84,10 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
         val toolbar: MaterialToolbar = view.findViewById(R.id.profile_toolbar)
         toolbar.inflateMenu(R.menu.fragment_profile)
         toolbar.setOnMenuItemClickListener { item ->
-            if (item.itemId == R.id.menu_logout) {
-                confirmLogout()
-                true
-            } else {
-                false
+            when (item.itemId) {
+                R.id.menu_theme -> { showThemeDialog(); true }
+                R.id.menu_logout -> { confirmLogout(); true }
+                else -> false
             }
         }
 
@@ -236,6 +236,24 @@ class ProfileFragment : Fragment(), PlaceAdapter.Listener {
         // Liste boşsa "henüz yok" yazısını, doluysa listenin üstündeki açıklamayı gösteriyoruz
         emptyText.visibility = if (isEmpty) View.VISIBLE else View.GONE
         tabHintText.visibility = if (isEmpty) View.GONE else View.VISIBLE
+    }
+
+    // Tema seçme diyaloğu. Seçilen tema hemen uygulanıyor ve bir sonraki açılış için kaydediliyor.
+    private fun showThemeDialog() {
+        val labels = arrayOf(
+            getString(R.string.theme_system),
+            getString(R.string.theme_light),
+            getString(R.string.theme_dark)
+        )
+        val current = ThemeSettings.modes.indexOf(ThemeSettings.getMode(requireContext())).coerceAtLeast(0)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.theme_title)
+            .setSingleChoiceItems(labels, current) { dialog, which ->
+                dialog.dismiss()
+                ThemeSettings.setMode(requireContext(), ThemeSettings.modes[which])
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     // Çıkış yapmadan önce "emin misin?" diye soruyoruz, yanlışlıkla basılırsa çıkış olmasın.

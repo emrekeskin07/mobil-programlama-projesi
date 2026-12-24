@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!--
-        Material 3 teması. NoActionBar: üstteki çubuğu her ekran kendi layout'unda MaterialToolbar ile koyuyor
-        (detay ekranında fotoğrafla birlikte küçülen CollapsingToolbar olabilsin diye).
-        Butonlar, kartlar, çipler gibi bütün Material widget'ları renklerini buradan alır.
-    -->
-    <style name="Theme.LetsMeet" parent="Theme.Material3.Light.NoActionBar">
+    <!-- Material 3 teması. NoActionBar: üstteki çubuğu her ekran kendi layout'unda MaterialToolbar ile koyuyor -->
+    <!-- (detay ekranında fotoğrafla birlikte küçülen CollapsingToolbar olabilsin diye). -->
+    <!-- Butonlar, kartlar, çipler gibi bütün Material widget'ları renklerini buradan alır. -->
+    <style name="Theme.LetsMeet" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/primary</item>
         <item name="colorOnPrimary">@color/on_primary</item>
         <item name="colorPrimaryContainer">@color/primary_container</item>
@@ -32,9 +30,9 @@
         <item name="colorOutlineVariant">@color/outline_variant</item>
         <item name="colorError">@color/error</item>
 
-        <!-- Durum çubuğu (saat, pil) açık renk zemin üstünde koyu ikonlu -->
+        <!-- Durum çubuğu zeminle aynı renk. İkonlar açık temada koyu, karanlık temada beyaz (bkz. bools.xml) -->
         <item name="android:statusBarColor">@color/surface</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightStatusBar">@bool/light_status_bar</item>
     </style>
 
     <!-- Yuvarlak köşeli fotoğraflar için (ShapeableImageView) -->

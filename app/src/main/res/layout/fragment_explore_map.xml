@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    2. ekran: Keşfet (harita).
-    CoordinatorLayout: alttaki kayar kartın (BottomSheetBehavior) çalışması için gereken kök düzen.
-    Widget'lar: Google Map, MaterialCardView (arama çubuğu), ChipGroup (kategori çipleri),
-    FloatingActionButton (konumum ve +), BottomSheetBehavior (seçili mekanın özet kartı).
--->
+<!-- Keşfet ekranı, yani harita -->
+<!-- CoordinatorLayout: alttaki kayar kartın (BottomSheetBehavior) çalışması için gereken kök düzen. -->
+<!-- Kullandığımız widget'lar: Google Map, MaterialCardView (arama çubuğu), ChipGroup (kategori çipleri), -->
+<!-- FloatingActionButton (konumum ve +), BottomSheetBehavior (seçili mekanın özet kartı). -->
 <androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/explore_root"
@@ -18,11 +16,9 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!--
-        Liste görünümü: haritanın üstüne, opak zeminle açılıyor (harita arkada çalışmaya devam ediyor,
-        böylece konum ve mesafeler güncel kalıyor). Arama çubuğu ve çipler bunun da üstünde duruyor.
-        Üstteki boşluk (paddingTop) kodda arama çubuğunun yüksekliğine göre veriliyor.
-    -->
+    <!-- Liste görünümü: haritanın üstüne, opak zeminle açılıyor (harita arkada çalışmaya devam ediyor, -->
+    <!-- böylece konum ve mesafeler güncel kalıyor). Arama çubuğu ve çipler bunun da üstünde duruyor. -->
+    <!-- Üstteki boşluk (paddingTop) kodda arama çubuğunun yüksekliğine göre veriliyor. -->
     <FrameLayout
         android:id="@+id/list_container"
         android:layout_width="match_parent"
@@ -216,10 +212,8 @@
             app:tint="?attr/colorOnPrimary" />
     </LinearLayout>
 
-    <!--
-        Seçili pinin özet kartı. BottomSheetBehavior sayesinde alttan çıkar, yukarı çekilince büyür,
-        aşağı çekilince kapanır. Başlangıçta gizli (kodda STATE_HIDDEN).
-    -->
+    <!-- Seçili pinin özet kartı. BottomSheetBehavior sayesinde alttan çıkar, yukarı çekilince büyür, -->
+    <!-- aşağı çekilince kapanır. Başlangıçta gizli (kodda STATE_HIDDEN). -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/place_sheet"
         style="@style/Widget.Material3.CardView.Elevated"
@@ -231,10 +225,8 @@
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior"
         app:shapeAppearance="?attr/shapeAppearanceCornerExtraLarge">
 
-        <!--
-            Kartın içeriği kaydırılabilir: yatay ekranda yükseklik az olduğu için
-            kart tamamen açılınca alttaki bilgiler (adres, saatler) kaydırılarak görülür.
-        -->
+        <!-- Kartın içeriği kaydırılabilir: yatay ekranda yükseklik az olduğu için -->
+        <!-- kart tamamen açılınca alttaki bilgiler (adres, saatler) kaydırılarak görülür. -->
         <androidx.core.widget.NestedScrollView
             android:id="@+id/sheet_scroll"
             android:layout_width="match_parent"
@@ -357,10 +349,8 @@
                     android:text="@string/details_button" />
             </LinearLayout>
 
-            <!--
-                Kart yukarı çekilince görünen ek bilgiler. Kart kapalıyken (peek) bu kısmın üst kenarı
-                ucundan görünmesin diye saydamlığı kartın ne kadar açıldığına bağlı (bkz. updateSheetDetails).
-            -->
+            <!-- Kart yukarı çekilince görünen ek bilgiler. Kart kapalıyken (peek) bu kısmın üst kenarı -->
+            <!-- ucundan görünmesin diye saydamlığı kartın ne kadar açıldığına bağlı (bkz. updateSheetDetails). -->
             <LinearLayout
                 android:id="@+id/sheet_details"
                 android:layout_width="match_parent"

@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    1. ekran: Giriş / Kayıt.
-    Widget'lar: TabLayout (Giriş/Kayıt sekmesi), TextInputLayout (şifre göster/gizle gözü),
-    MaterialButton, LinearProgressIndicator (yükleniyor çubuğu).
-    ScrollView: yatay ekranda ve klavye açıkken her şey görünsün diye kaydırılabilir.
--->
+<!-- Giriş ve kayıt ekranı, uygulama açılınca ilk bu geliyor -->
+<!-- Kullandığımız widget'lar: TabLayout (Giriş/Kayıt sekmesi), TextInputLayout (şifre göster/gizle gözü), -->
+<!-- MaterialButton, LinearProgressIndicator (yükleniyor çubuğu). -->
+<!-- ScrollView: yatay ekranda ve klavye açıkken her şey görünsün diye kaydırılabilir. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -21,11 +19,9 @@
         android:paddingEnd="28dp"
         android:paddingBottom="24dp">
 
-        <!--
-            Logo: uygulama ikonundaki "K" çizimi (ic_launcher_foreground).
-            Çizim 108 birimlik alanın ortasında küçük durduğu için resmi kutudan büyük (150dp) yapıp
-            ortalıyoruz; kutunun dışına taşan boş kenarlar kesiliyor, K kutuyu dolduruyor.
-        -->
+        <!-- Logo: uygulama ikonundaki "K" çizimi (ic_launcher_foreground). -->
+        <!-- Çizim 108 birimlik alanın ortasında küçük durduğu için resmi kutudan büyük (150dp) yapıp -->
+        <!-- ortalıyoruz; kutunun dışına taşan boş kenarlar kesiliyor, K kutuyu dolduruyor. -->
         <FrameLayout
             android:layout_width="88dp"
             android:layout_height="88dp"

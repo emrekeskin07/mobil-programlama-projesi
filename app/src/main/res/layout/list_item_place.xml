@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Mekan listesinin tek satırı (Kaydedilenler ve Profil ekranları ortak kullanıyor).
-    Solda yuvarlak köşeli fotoğraf, ortada bilgiler, sağda favori kalbi.
-    Düzenle / Sil butonları sadece Profil'deki "Eklediğim Mekanlar" listesinde görünür.
--->
+<!-- Mekan listesinin tek satırı (Kaydedilenler ve Profil ekranları ortak kullanıyor). -->
+<!-- Solda yuvarlak köşeli fotoğraf, ortada bilgiler, sağda favori kalbi. -->
+<!-- Düzenle / Sil butonları sadece Profil'deki "Eklediğim Mekanlar" listesinde görünür. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Widget.Material3.CardView.Elevated"
@@ -95,11 +93,9 @@
                 app:tint="@color/favorite" />
         </LinearLayout>
 
-        <!--
-            Metin butonlarının kendi iç boşluğu var (yazı etrafında 12dp). Kartın dolgusuyla üst üste binip
-            altta fazla boşluk bırakmasın diye: butonlar 40dp ve üst/alt inset'siz, satır da kartın
-            alt ve sağ kenarına 8dp yaklaştırıldı (negatif margin).
-        -->
+        <!-- Metin butonlarının kendi iç boşluğu var (yazı etrafında 12dp). Kartın dolgusuyla üst üste binip -->
+        <!-- altta fazla boşluk bırakmasın diye: butonlar 40dp ve üst/alt inset'siz, satır da kartın -->
+        <!-- alt ve sağ kenarına 8dp yaklaştırıldı (negatif margin). -->
         <LinearLayout
             android:id="@+id/item_action_buttons"
             android:layout_width="match_parent"

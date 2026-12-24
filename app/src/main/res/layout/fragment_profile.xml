@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    6. ekran: Profil.
-    Üstte profil fotoğrafı, ad soyad, kullanıcı adı / yaş, hakkımda ve "Profili Düzenle" butonu.
-    Altında istatistikler, en altta iki sekme: "Eklediğim Mekanlar" (düzenle / sil) ve "Yorumlarım".
-    Çıkış toolbar menüsünde.
-
-    Bütün sayfa NestedScrollView içinde kayıyor: küçük ekranlarda ya da telefonun yazı boyutu
-    büyütüldüğünde üst kısım ekranı kaplasa bile listeye ulaşılabilsin diye.
-    RecyclerView nestedScrollingEnabled=false: kendi başına değil, sayfayla birlikte kaysın.
--->
+<!-- Profil ekranı -->
+<!-- Üstte profil fotoğrafı, ad soyad, kullanıcı adı / yaş, hakkımda ve "Profili Düzenle" butonu. -->
+<!-- Altında istatistikler, en altta iki sekme: "Eklediğim Mekanlar" (düzenle / sil) ve "Yorumlarım". -->
+<!-- Tema seçimi ve çıkış butonu toolbar menüsünde duruyor. -->
+<!-- Bütün sayfa NestedScrollView içinde kayıyor: küçük ekranlarda ya da telefonun yazı boyutu -->
+<!-- büyütüldüğünde üst kısım ekranı kaplasa bile listeye ulaşılabilsin diye. -->
+<!-- RecyclerView nestedScrollingEnabled=false: kendi başına değil, sayfayla birlikte kaysın. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"

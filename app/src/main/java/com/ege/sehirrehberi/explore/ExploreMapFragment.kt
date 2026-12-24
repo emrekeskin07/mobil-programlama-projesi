@@ -44,6 +44,7 @@ import com.google.android.gms.maps.OnMapReadyCallback
 import com.google.android.gms.maps.SupportMapFragment
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
+import com.google.android.gms.maps.model.MapStyleOptions
 import com.google.android.gms.maps.model.MarkerOptions
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.button.MaterialButton
@@ -439,6 +440,11 @@ class ExploreMapFragment : Fragment(), OnMapReadyCallback {
         // Kendi "konumum" butonumuz var, haritanın kendi butonlarını kapatıyoruz
         googleMap.uiSettings.isMyLocationButtonEnabled = false
         googleMap.uiSettings.isMapToolbarEnabled = false
+        // Karanlık temadaysak haritayı da koyu stile çeviriyoruz, yoksa ekranın ortasında bembeyaz harita kalıyor
+        val isNight = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        if (isNight) {
+            googleMap.setMapStyle(MapStyleOptions.loadRawResourceStyle(requireContext(), R.raw.map_style_night))
+        }
         updateOverlayPositions()
 
         // Pine basınca alttaki kartı göster ve kamerayı pine kaydır

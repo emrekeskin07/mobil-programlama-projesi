@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Profil > Yorumlarım listesinin tek satırı: yorum yapılan mekanın fotoğrafı ve adı,
-    verilen yıldızlar, tarih ve yorum metni. Dokununca mekan açılır, basılı tutunca yorum silinir.
--->
+<!-- Profil > Yorumlarım listesinin tek satırı: yorum yapılan mekanın fotoğrafı ve adı, -->
+<!-- verilen yıldızlar, tarih ve yorum metni. Dokununca mekan açılır, basılı tutunca yorum silinir. -->
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     style="@style/Widget.Material3.CardView.Elevated"

@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Uygulamanın renk paleti (Material 3), KöşeBucak logosundan alındı:
-      Gece Mavisi  #1A2B49 -> ana renk (primary): butonlar, seçili sekme, başlıklar
-      Sokak Yeşili #009688 -> ikincil renk (secondary): "Şu an açık" gibi olumlu durumlar
-      Köşe Kırmızısı #E74C3C -> vurgu (tertiary) ve favori kalbi
-      Keşif Sarısı #FFB300 -> puan yıldızları
-    Yazı olarak kullanılan renkler beyaz zeminde okunabilsin diye logodakinden biraz koyu tutuldu.
-    "on_xxx" renkleri, o rengin üstüne yazılan yazı/ikon rengidir.
--->
+<!-- Uygulamanın renk paleti (Material 3), KöşeBucak logosundan alındı: -->
+<!-- Gece Mavisi  #1A2B49 -> ana renk (primary): butonlar, seçili sekme, başlıklar -->
+<!-- Sokak Yeşili #009688 -> ikincil renk (secondary): "Şu an açık" gibi olumlu durumlar -->
+<!-- Köşe Kırmızısı #E74C3C -> vurgu (tertiary) ve favori kalbi -->
+<!-- Keşif Sarısı #FFB300 -> puan yıldızları -->
+<!-- Yazı olarak kullanılan renkler beyaz zeminde okunabilsin diye logodakinden biraz koyu tutuldu. -->
+<!-- "on_xxx" renkleri, o rengin üstüne yazılan yazı/ikon rengidir. -->
 <resources>
     <!-- Uygulama ikonunun arka planı (KöşeBucak gece mavisi) -->
     <color name="launcher_background">#1A2B49</color>

@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    Android 7 için ikon (uyarlanabilir ikon yok): gece mavisi yuvarlak köşeli kare üstünde
-    Android 8+ ile aynı "K" logosu. Ön yüz 108 birimlik alanda çizildiği için kenarlarından
-    negatif boşlukla kırpılıp logo büyütülüyor.
--->
+<!-- Android 7 için ikon (uyarlanabilir ikon yok): gece mavisi yuvarlak köşeli kare üstünde -->
+<!-- Android 8+ ile aynı "K" logosu. Ön yüz 108 birimlik alanda çizildiği için kenarlarından -->
+<!-- negatif boşlukla kırpılıp logo büyütülüyor. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">

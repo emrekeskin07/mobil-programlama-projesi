@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-    SingleFragmentActivity'nin düzeni: üstte MaterialToolbar, altında fragment'ın konacağı kutu.
-    Toolbar'ı gizlemek isteyen ekranlar (giriş, detay) SingleFragmentActivity.showToolbar = false yapar.
--->
+<!-- SingleFragmentActivity'nin düzeni: üstte MaterialToolbar, altında fragment'ın konacağı kutu. -->
+<!-- Toolbar'ı gizlemek isteyen ekranlar (giriş, detay) SingleFragmentActivity.showToolbar = false yapar. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
