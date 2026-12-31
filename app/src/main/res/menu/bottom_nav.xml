@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Alttaki menü (BottomNavigationView) sekmeleri -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_explore"
+        android:icon="@drawable/ic_explore"
+        android:title="@string/nav_explore" />
+    <item
+        android:id="@+id/nav_saved"
+        android:icon="@drawable/ic_favorite"
+        android:title="@string/nav_saved" />
+    <item
+        android:id="@+id/nav_profile"
+        android:icon="@drawable/ic_person"
+        android:title="@string/nav_profile" />
+</menu>

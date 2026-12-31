@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Karanlık tema renkleri. Telefon koyu moddaysa ya da profilden "Koyu" seçildiyse -->
+<!-- Android values yerine buradaki renkleri kullanıyor, isimler aynı olduğu için kodda bir şey değişmiyor. -->
+<!-- Koyu zeminde gece mavisi okunmadığı için ana rengi açık bir maviye çektik, -->
+<!-- yeşil ve kırmızıyı da biraz açtık. -->
+<resources>
+    <color name="primary">#AFC6F0</color>
+    <color name="on_primary">#14233D</color>
+    <color name="primary_container">#2E4266</color>
+    <color name="on_primary_container">#D9E2F5</color>
+
+    <color name="secondary">#5FD4C1</color>
+    <color name="on_secondary">#003731</color>
+    <color name="secondary_container">#00504A</color>
+    <color name="on_secondary_container">#C8EBE6</color>
+
+    <color name="tertiary">#FFB4A9</color>
+    <color name="on_tertiary">#690003</color>
+    <color name="tertiary_container">#8F1F14</color>
+    <color name="on_tertiary_container">#FFDAD5</color>
+
+    <color name="background">#111318</color>
+    <color name="surface">#111318</color>
+    <color name="on_surface">#E2E2E9</color>
+    <color name="surface_variant">#43474E</color>
+    <color name="on_surface_variant">#C3C6CF</color>
+    <color name="surface_container">#1D2024</color>
+    <color name="surface_container_low">#191C20</color>
+    <color name="surface_container_high">#282A2F</color>
+    <color name="surface_container_highest">#33353A</color>
+    <color name="surface_container_lowest">#0C0E13</color>
+    <color name="outline">#8D9199</color>
+    <color name="outline_variant">#43474E</color>
+    <color name="error">#FFB4AB</color>
+
+    <!-- Koyu zeminde okunsun diye "Şu an açık" yazısı ve favori kalbi biraz daha açık -->
+    <color name="open_status">#5FD4C1</color>
+    <color name="favorite">#FF6B5B</color>
+</resources>

@@ -1,0 +1,125 @@
+rules_version = '2';
+
+// KöşeBucak - Firestore güvenlik kuralları
+//
+// Yayınlamak için: Firebase Console > Firestore Database > Rules sekmesine bu dosyanın
+// tamamını yapıştırıp "Publish" deyin. (Firebase CLI kullanılmıyor, dosya sadece kayıt için repoda.)
+//
+// Özet:
+//  - Giriş yapmamış biri hiçbir şeyi okuyamaz ve yazamaz (sadece meta/seed_v2 okunabilir).
+//  - Mekanı sadece ekleyen kişi (ownerId) düzenleyip silebilir.
+//  - Yorumu yazan kişi silebilir. Mekan sahibi, mekanını silerken o mekanın yorumlarını da silebilir.
+//  - Favori kaydını ve profili sadece sahibi değiştirebilir.
+//  - Hazır veriler (SeedData.kt) yüklenirken bir hesap diğer hesaplar adına yazıyor. Buna sadece
+//    meta/seed_v2 belgesi henüz yokken izin veriliyor; veriler bir kez yüklendikten sonra bu kapı kapanıyor.
+//    SeedData'daki SEED_DOCUMENT adı değişirse aşağıdaki seeding() fonksiyonu da güncellenmeli.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------- Yardımcı fonksiyonlar ----------------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isUser(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    // Uygulama kullanıcı adını "kullaniciadi@sehirrehberi.app" e-postasına çeviriyor (PlaceLab.toEmail).
+    // Yorumda ve profilde yazan kullanıcı adının, giriş yapan kişinin kendi adı olduğunu böyle kontrol ediyoruz.
+    function isOwnUsername(username) {
+      return username is string && username + '@sehirrehberi.app' == request.auth.token.email;
+    }
+
+    // Hazır veriler henüz yüklenmediyse true
+    function seeding() {
+      return signedIn() && !exists(/databases/$(database)/documents/meta/seed_v2);
+    }
+
+    function placePath(placeId) {
+      return /databases/$(database)/documents/places/$(placeId);
+    }
+
+    function validPlace(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && data.category in ['KAFE', 'CALISMA_ALANI', 'KONSER', 'SERGI']
+        && data.latitude is number && data.longitude is number
+        && (!('photos' in data) || (data.photos is list && data.photos.size() <= 4));
+    }
+
+    function validReview(data) {
+      return data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.text is string && data.text.size() <= 1000
+        && data.placeId is string && exists(placePath(data.placeId));
+    }
+
+    // ---------------- Koleksiyonlar ----------------
+
+    // Hazır verilerin yüklenip yüklenmediğini gösteren belge. Giriş ekranı, giriş yapılmadan okuyor.
+    match /meta/{docId} {
+      allow read: if true;
+      allow create: if seeding();
+    }
+
+    // users/{uid}: kullanıcı adı ve profil bilgileri
+    match /users/{userId} {
+      allow read: if signedIn();   // yorumlarda başkalarının adını göstermek için
+      // Kayıtta kullanıcı adı yazılıyor. Belge yoksa profil kaydı da belgeyi oluşturur (kullanıcı adı olmadan).
+      allow create: if (isUser(userId)
+          && (!('username' in request.resource.data) || isOwnUsername(request.resource.data.username)))
+        || seeding();
+      // Profil düzenlenebilir ama kullanıcı adı değiştirilemez
+      allow update: if (isUser(userId)
+          && request.resource.data.get('username', null) == resource.data.get('username', null))
+        || seeding();
+      allow delete: if false;
+    }
+
+    // places/{placeId}: mekanlar ve etkinlikler
+    match /places/{placeId} {
+      allow read: if signedIn();
+      allow create: if (signedIn()
+          && request.resource.data.ownerId == request.auth.uid
+          && validPlace(request.resource.data))
+        || seeding();
+      // Sadece sahibi düzenler, sahibi de değiştiremez
+      allow update: if (signedIn()
+          && resource.data.ownerId == request.auth.uid
+          && request.resource.data.ownerId == resource.data.ownerId
+          && validPlace(request.resource.data))
+        || seeding();
+      allow delete: if signedIn() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // reviews/{reviewId}: yorumlar ve puanlar
+    match /reviews/{reviewId} {
+      allow read: if signedIn();
+      allow create: if (signedIn()
+          && request.resource.data.userId == request.auth.uid
+          && isOwnUsername(request.resource.data.username)
+          && validReview(request.resource.data))
+        || seeding();
+      allow update: if seeding();   // yorumlar uygulamada düzenlenmiyor
+      // Yorumu yazan kişi ya da mekanın sahibi silebilir. Mekan silinirken yorumlar aynı batch'te
+      // siliniyor; batch içindeki get() mekanın silinmeden önceki halini gördüğü için sahibi bulunabiliyor.
+      allow delete: if signedIn() && (resource.data.userId == request.auth.uid
+        || get(placePath(resource.data.placeId)).data.ownerId == request.auth.uid);
+    }
+
+    // favorites/{userId_placeId}: kim hangi mekanı favoriledi
+    match /favorites/{favoriteId} {
+      // Mekan silinirken o mekanı favorileyen herkesin kaydı placeId ile aranıyor,
+      // bu yüzden giriş yapmış herkes okuyabiliyor (içinde sadece iki id var).
+      allow read: if signedIn();
+      allow create, update: if (isUser(request.resource.data.userId)
+          && favoriteId == request.auth.uid + '_' + request.resource.data.placeId)
+        || seeding();
+      // Kendi favorisini kaldırabilir. Mekanı silinmiş (artık var olmayan) favori kayıtlarını
+      // giriş yapmış herkes temizleyebilir.
+      allow delete: if signedIn() && (resource.data.userId == request.auth.uid
+        || !exists(placePath(resource.data.placeId)));
+    }
+  }
+}
